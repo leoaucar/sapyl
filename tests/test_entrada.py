@@ -2,9 +2,13 @@
 
 from datetime import datetime
 
+import pandas as pd
+import pytest
+
+from sapyl import pasta as trabalho
 from sapyl import projeto as gp
 from sapyl.interface import entrada
-from sapyl.interface.perguntas import PerguntasTexto
+from sapyl.interface.perguntas import PerguntasTexto, Voltar
 from tests.apoio import roteiro
 
 
@@ -131,3 +135,70 @@ def test_lista_do_mais_recente_para_o_mais_antigo(tmp_path):
     assert entrada.escolher_projeto(tmp_path, perguntas, 'Qual?').nome == 'novo'
     ordem = [linha.split(' — ')[0][3:] for linha in ler.perguntas[0].splitlines()[1:4]]
     assert ordem == ['novo', 'meio', 'antigo']
+
+
+# ---- palavras-chave de um projeto novo (FR-11 a FR-13) ----
+
+
+def _pasta_nova(tmp_path):
+    pt = trabalho.de(tmp_path / 'SAPyL')
+    trabalho.preparar(pt)
+    return pt
+
+
+def test_planilha_vazia_so_oferece_digitar_ou_abrir(tmp_path):
+    perguntas, ler = _p('3')  # 1 digitar, 2 abrir, 3 voltar
+    with pytest.raises(Voltar):
+        entrada.escolher_palavras(_pasta_nova(tmp_path), perguntas, lambda c: True)
+    assert 'Usar a planilha' not in ler.perguntas[0]
+
+
+def test_planilha_preenchida_pode_ser_usada(tmp_path):
+    pt = _pasta_nova(tmp_path)
+    pd.DataFrame({'Palavras': ['plano diretor', 'lei orgânica']}).to_excel(
+        pt.palavras_xlsx, index=False
+    )
+    perguntas, ler = _p('1')
+    assert entrada.escolher_palavras(pt, perguntas, lambda c: True) == (
+        ['plano diretor', 'lei orgânica'],
+        entrada.PLANILHA,
+    )
+    assert '1- Usar a planilha (2 buscas)' in ler.perguntas[0]
+
+
+def test_digitar_com_voltar_e_linha_vazia_no_fim(tmp_path, capsys):
+    # digitar, '<' volta às opções; digitar de novo: vazio recusado, duas buscas, vazio termina
+    perguntas, ler = _p('1', '<', '1', '', 'plano diretor', 'orçamento, emenda impositiva', '')
+    palavras, origem = entrada.escolher_palavras(_pasta_nova(tmp_path), perguntas, lambda c: True)
+    assert (palavras, origem) == (
+        ['plano diretor', 'orçamento, emenda impositiva'],
+        entrada.DIGITADAS,
+    )
+    saida = capsys.readouterr().out
+    assert 'Digite pelo menos uma busca.' in saida
+    assert 'orçamento + emenda impositiva (juntos na mesma matéria)' in saida
+    assert sum(p.startswith('De onde vêm') for p in ler.perguntas) == 2
+
+
+def test_abrir_a_planilha_e_ler_de_novo(tmp_path):
+    pt = _pasta_nova(tmp_path)
+    pt.palavras_xlsx.unlink()  # o modelo é criado de novo antes de abrir
+    abertas = []
+
+    def abrir(caminho):
+        abertas.append(caminho)
+        pd.DataFrame({'Palavras': ['saneamento']}).to_excel(caminho, index=False)
+        return True
+
+    perguntas, ler = _p('2', '', '1')  # abrir, Enter, usar a planilha
+    assert entrada.escolher_palavras(pt, perguntas, abrir) == (['saneamento'], entrada.PLANILHA)
+    assert abertas == [pt.palavras_xlsx]
+    assert '1- Usar a planilha (1 busca)' in ler.perguntas[-1]
+
+
+def test_sem_programa_para_abrir_mostra_o_caminho(tmp_path, capsys):
+    pt = _pasta_nova(tmp_path)
+    perguntas, _ = _p('2', '', '3')  # abrir (falha), Enter, voltar
+    with pytest.raises(Voltar):
+        entrada.escolher_palavras(pt, perguntas, lambda c: False)
+    assert f'Abra-a por fora: {pt.palavras_xlsx}' in capsys.readouterr().out

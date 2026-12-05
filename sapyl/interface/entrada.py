@@ -10,7 +10,9 @@ from datetime import datetime
 from pathlib import Path
 
 from sapyl import pasta as trabalho
-from sapyl.interface.perguntas import Opcao, Perguntas, Voltar
+from sapyl.interface.perguntas import TECLA_VOLTAR, Opcao, Perguntas, Voltar
+from sapyl.padroes import EntradaInvalida
+from sapyl.palavras import arquivo_de_palavras, descrever, ler_palavras, preparar_termos
 from sapyl.projeto import Projeto, Situacao, nome_limpo, projetos_existentes, situacao
 
 OUTRO_CSV = '__outro_csv__'
@@ -96,6 +98,92 @@ def primeiro_uso(
         raiz.mkdir(parents=True, exist_ok=True)
         trabalho.salvar_preferencia(raiz)
         return trabalho.de(raiz, trabalho.ESCOLHIDA)
+
+
+# --- Palavras-chave de um projeto novo (FR-11 a FR-13) -------------------------
+
+PLANILHA, DIGITADAS = 'planilha', 'digitadas'
+PERGUNTA_PALAVRAS = 'De onde vêm as palavras-chave?'
+PERGUNTA_BUSCA = 'Busca {n} (Enter vazio para terminar; {voltar} volta)'
+PERGUNTA_PLANILHA_ABERTA = (
+    'Preencha a coluna Palavras, salve e feche a planilha; depois aperte Enter'
+)
+DICA_DIGITAR = (
+    '\nUma busca por linha. Termos separados por vírgula são buscados juntos:\n'
+    '  plano diretor                   a expressão exata\n'
+    '  orçamento, emenda impositiva    os dois termos juntos na mesma matéria'
+)
+
+
+def texto_das_palavras(palavras: Sequence[str]) -> str:
+    """Lista numerada das buscas em palavras (nunca na sintaxe do SAPL)."""
+    linhas = [f'Palavras-chave ({len(palavras)} busca{"s" if len(palavras) != 1 else ""}):']
+    linhas += [f'  {i}. {descrever(p)}' for i, p in enumerate(palavras, start=1)]
+    return '\n'.join(linhas)
+
+
+def digitar_palavras(perguntas: Perguntas) -> list[str]:
+    """Buscas digitadas, uma por pergunta, até uma linha vazia. `<` lança Voltar."""
+    linhas: list[str] = []
+    perguntas.mostrar(DICA_DIGITAR)
+
+    def validar(resposta: str) -> str | None:
+        if not resposta and not linhas:
+            return 'Digite pelo menos uma busca.'
+        return None
+
+    while True:
+        texto = PERGUNTA_BUSCA.format(n=len(linhas) + 1, voltar=TECLA_VOLTAR)
+        resposta = perguntas.texto(texto, validar)
+        if resposta == TECLA_VOLTAR:
+            raise Voltar
+        if not resposta:
+            return linhas
+        linhas.append(resposta)
+
+
+def escolher_palavras(
+    pasta: trabalho.PastaDeTrabalho,
+    perguntas: Perguntas,
+    abrir: Callable[[Path], bool] = trabalho.abrir,
+) -> tuple[list[str], str]:
+    """As buscas de um projeto novo e de onde vieram (`planilha` ou `digitadas`).
+
+    Mostra as palavras da planilha (ou por que ela não serve) e oferece: usar a
+    planilha (só se ela serve), digitar as palavras, ou abrir a planilha para
+    editar e ler de novo. `← Voltar` lança `Voltar` (de volta ao menu).
+    """
+    while True:
+        try:
+            linhas = ler_palavras(pasta.entradas)
+            perguntas.mostrar('\n' + texto_das_palavras(preparar_termos(linhas)))
+        except EntradaInvalida as erro:
+            linhas = []
+            perguntas.mostrar(f'\n{erro}')
+        opcoes = []
+        if linhas:
+            n = len(linhas)
+            opcoes.append(Opcao(f'Usar a planilha ({n} busca{"s" if n != 1 else ""})', PLANILHA))
+        opcoes += [
+            Opcao('Digitar as palavras agora', DIGITADAS),
+            Opcao('Abrir a planilha de palavras-chave', 'abrir'),
+        ]
+        escolha = perguntas.escolher(PERGUNTA_PALAVRAS, opcoes, voltar=True)
+        if escolha == PLANILHA:
+            return linhas, PLANILHA
+        if escolha == DIGITADAS:
+            try:
+                digitadas = digitar_palavras(perguntas)
+            except Voltar:
+                continue
+            perguntas.mostrar('\n' + texto_das_palavras(preparar_termos(digitadas)))
+            return digitadas, DIGITADAS
+        caminho = arquivo_de_palavras(pasta.entradas) or pasta.palavras_xlsx
+        if not caminho.exists():
+            trabalho.criar_modelo_palavras(caminho)
+        if not abrir(caminho):
+            perguntas.mostrar(f'Não consegui abrir a planilha. Abra-a por fora: {caminho}')
+        perguntas.texto(PERGUNTA_PLANILHA_ABERTA, lambda resposta: None)
 
 
 def em_passos(passos: Sequence[Callable[[], object]]) -> None:

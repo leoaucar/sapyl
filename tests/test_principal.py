@@ -494,28 +494,37 @@ def test_retomar_sem_projetos_volta_ao_menu(projeto_tmp, cliente, capsys):
     assert 'Nenhum projeto com resultado final' in saida
 
 
-@pytest.mark.parametrize('falta', ['palavras', 'coluna', 'planilha'])
-def test_entradas_erradas_param_antes_de_perguntar_o_nome(
+@pytest.mark.parametrize('falta', ['palavras', 'coluna'])
+def test_planilha_de_palavras_errada_explica_e_oferece_digitar(
     projeto_tmp, cliente, sessao, capsys, falta
 ):
     pasta = projeto_tmp / 'arquivos_csv'
     if falta == 'palavras':
         (pasta / 'palavras_chave.xlsx').unlink()
-    elif falta == 'coluna':
-        (pasta / 'palavras_chave.csv').write_text('Termos\nx\n', encoding='utf-8')
     else:
-        # estragada (uma planilha ausente é trocada pela que vem com o programa)
-        (pasta / 'casas_legislativas.xlsx').write_text('não é xlsx', encoding='utf-8')
-    ler = roteiro('1')
-    assert programa.main(ler, cliente, projeto_tmp) == 2
-    assert len(ler.perguntas) == 1  # só o menu
+        (pasta / 'palavras_chave.csv').write_text('Termos\nx\n', encoding='utf-8')
+    ler = roteiro('1', '3', '7')  # novo, voltar (1 digitar, 2 abrir, 3 voltar), sair
+    assert programa.main(ler, cliente, projeto_tmp) == 0
+    assert 'Usar a planilha' not in ler.perguntas[1]
+    assert '1- Digitar as palavras agora' in ler.perguntas[1]
     saida = capsys.readouterr().out
     assert {
         'palavras': 'Não encontrei o arquivo de palavras-chave',
         'coluna': 'não tem a coluna',
-        'planilha': 'Não consegui ler a planilha',
     }[falta] in saida
     assert 'Traceback' not in saida
+    assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
+
+
+def test_planilha_de_casas_estragada_para_antes_de_perguntar(projeto_tmp, cliente, sessao, capsys):
+    # uma planilha ausente é trocada pela que vem com o programa; estragada, para
+    pasta = projeto_tmp / 'arquivos_csv'
+    (pasta / 'casas_legislativas.xlsx').write_text('não é xlsx', encoding='utf-8')
+    ler = roteiro('1')
+    assert programa.main(ler, cliente, projeto_tmp) == 2
+    assert len(ler.perguntas) == 1  # só o menu
+    saida = capsys.readouterr().out
+    assert 'Não consegui ler a planilha' in saida and 'Traceback' not in saida
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
 
 
@@ -543,7 +552,7 @@ def test_cancelar_nao_cria_nada(projeto_tmp, cliente, sessao, capsys):
 def test_voltar_um_passo_de_cada_vez(projeto_tmp, cliente, sessao, sapl):
     # só SP, teste com 10, sem PDFs; na confirmação volta (3), nos PDFs volta (<),
     # em "quantas" volta (3), muda para AC e PR, todas, sem PDFs, começa
-    respostas = ['1', 'teste', 'SP', '2', 'n', '3', '<', '3', 'AC PR', '1', 'n', '1', 'n']
+    respostas = ['1', '1', 'teste', 'SP', '2', 'n', '3', '<', '3', 'AC PR', '1', 'n', '1', 'n']
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
     config = json.loads(
         (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
@@ -564,7 +573,7 @@ def test_cancelar_a_retomada(projeto_tmp, cliente, sessao, sapl, capsys):
 def test_nome_existente_pode_ser_retomado_pelo_novo(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     # novo, nome que existe, retomar este projeto, continuar, sem autoria
-    assert programa.main(roteiro('1', 'teste', '1', '1', 'n'), cliente, projeto_tmp) == 0
+    assert programa.main(roteiro('1', '1', 'teste', '1', '1', 'n'), cliente, projeto_tmp) == 0
     logs = list((projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').glob('*_retomada.log'))
     assert len(logs) == 1
 
@@ -752,7 +761,7 @@ def test_erro_inesperado_traceback_no_log_da_execucao(
 def test_erro_inesperado_antes_do_log_vai_para_um_arquivo(
     projeto_tmp, cliente, capsys, monkeypatch
 ):
-    monkeypatch.setattr(programa, 'ler_palavras', lambda pasta: 1 / 0)
+    monkeypatch.setattr('sapyl.interface.entrada.ler_palavras', lambda pasta: 1 / 0)
     assert programa.main(roteiro('1'), cliente, projeto_tmp) == 1
     [arquivo] = projeto_tmp.glob('sapyl_erro_*.log')
     assert 'ZeroDivisionError' in arquivo.read_text(encoding='utf-8')
@@ -762,16 +771,17 @@ def test_erro_inesperado_antes_do_log_vai_para_um_arquivo(
 # --- ← Voltar nos fluxos (FR-23) ---------------------------------------------
 
 
-def test_voltar_no_nome_volta_ao_menu(projeto_tmp, cliente, sessao):
-    ler = roteiro('1', '<', '7')
+def test_voltar_no_nome_volta_as_palavras_e_dali_ao_menu(projeto_tmp, cliente, sessao):
+    ler = roteiro('1', '1', '<', '4', '7')  # planilha, voltar no nome, voltar nas palavras
     assert programa.main(ler, cliente, projeto_tmp) == 0
+    assert ler.perguntas[3].startswith('De onde vêm as palavras-chave?')
     assert ler.perguntas[-1].startswith('O que você quer fazer?')
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
 
 
 def test_voltar_dos_estados_pergunta_o_nome_de_novo(projeto_tmp, cliente, sessao, sapl):
     # sem tabela geral, estados é a primeira pergunta depois do nome
-    respostas = ['1', 'errado', '<', 'certo', '', '1', 'n', '1', 'n']
+    respostas = ['1', '1', 'errado', '<', 'certo', '', '1', 'n', '1', 'n']
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
     assert [p.name for p in projeto_tmp.glob('*_proj')] == ['certo_proj']
 
@@ -884,3 +894,19 @@ def test_opcao_pasta_de_trabalho_sem_troca_explica_o_motivo(projeto_tmp):
     assert programa.menu_da_pasta(pt, perguntas, lambda c: False) is pt
     assert 'Usar outra pasta' not in ler.perguntas[0]
     assert any('formato antigo' in s for s in saidas)
+
+
+def test_projeto_com_palavras_digitadas_grava_a_origem_e_nao_avisa(
+    projeto_tmp, cliente, sessao, sapl, caplog
+):
+    # novo, digitar (2: 1 é a planilha), uma busca, Enter, e o resto do projeto novo
+    respostas = ['1', '2', 'plano diretor', '', 'dig', '', '1', 'n', '1', 'n']
+    assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
+    config = json.loads(
+        (projeto_tmp / 'dig_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
+    assert config['palavras'] == ['"plano+diretor"']
+    assert config['origem_palavras'] == 'digitadas'
+    with caplog.at_level(logging.WARNING, logger='sapyl'):
+        assert programa.main(roteiro(*RETOMAR), cliente, projeto_tmp) == 0
+    assert not any('palavras-chave mudou' in r.getMessage() for r in caplog.records)

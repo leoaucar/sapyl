@@ -49,7 +49,7 @@ Rules for every task (same as earlier specs):
     logs in the work folder, title line, "Pasta de trabalho" option,
     `entrada.escolher_pasta_de_trabalho`; messages and `ajuda.texto(pt)`.
   - Tests: `test_principal.py`, `test_entrada.py`.
-- [ ] **T06 Keyword step** (FR-11 to FR-13; plan §7.2)
+- [x] **T06 Keyword step** (FR-11 to FR-13; plan §7.2)
   - `entrada.escolher_palavras`; `fluxo_novo`; `origem_palavras`;
     resume warning; `tests/apoio.roteiro`.
   - Tests: each option, typed keywords with `← Voltar`, invalid file,

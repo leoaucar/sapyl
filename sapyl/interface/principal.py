@@ -66,10 +66,12 @@ from sapyl.interface.entrada import (
     abrir_ou_criar,
     em_passos,
     escolher_entrada_autoria,
+    escolher_palavras,
     escolher_projeto,
     perguntar_outra_pasta,
     primeiro_uso,
     rotulo_do_projeto,
+    texto_das_palavras,
 )
 from sapyl.interface.perguntas import (
     Atalho,
@@ -186,13 +188,6 @@ def estados_da_config(config: dict[str, Any]) -> list[str]:
     if 'estados' in config:
         return list(config['estados'] or [])
     return list(cl.ESTADOS_SUL_SUDESTE) if config.get('sul_sudeste') else []
-
-
-def texto_das_palavras(palavras: Sequence[str]) -> str:
-    """Lista numerada das buscas em palavras (nunca na sintaxe do SAPL)."""
-    linhas = [f'Palavras-chave ({len(palavras)} busca{"s" if len(palavras) != 1 else ""}):']
-    linhas += [f'  {i}. {descrever(p)}' for i, p in enumerate(palavras, start=1)]
-    return '\n'.join(linhas)
 
 
 def _numero(n: int) -> str:
@@ -312,10 +307,13 @@ def texto_de_confirmacao(
     )
 
 
-def configuracao_nova(palavras: list[str], r: Respostas) -> dict[str, Any]:
-    """O dict salvo em config.json de um projeto novo."""
+def configuracao_nova(
+    palavras: list[str], r: Respostas, origem: str = 'planilha'
+) -> dict[str, Any]:
+    """O dict salvo em config.json de um projeto novo (`origem`: planilha ou digitadas)."""
     return {
         'palavras': palavras,
+        'origem_palavras': origem,
         'reusar_tabela': r.reusar_tabela,
         'estados': r.estados,
         'limite': r.limite,
@@ -876,24 +874,37 @@ def _executar_e_resumir(
 
 
 def fluxo_novo(
-    raiz: str | Path, cliente: ClienteSAPL, perguntas: Perguntas, contexto: Contexto
+    raiz: str | Path,
+    cliente: ClienteSAPL,
+    perguntas: Perguntas,
+    contexto: Contexto,
+    abrir: Callable[[Path], bool] = trabalho.abrir,
 ) -> str | None:
     """Projeto novo: confere as entradas, pergunta, confirma e executa (FR-6 a FR-15, FR-23).
 
-    Nada é criado em disco antes de "Começar". Um nome que já existe pode ser
-    retomado. `← Voltar` repete a pergunta anterior; no nome, volta ao menu.
-    Devolve o resumo, ou None (menu ou cancelado).
+    Primeiro as palavras-chave (da planilha ou digitadas; FR-11), depois o
+    nome e as perguntas. O projeto só é criado em disco em "Começar". Um nome
+    que já existe pode ser retomado. `← Voltar` repete a pergunta anterior; no
+    nome, volta às palavras; nas palavras, ao menu. Devolve o resumo, ou None
+    (menu ou cancelado).
     """
     pt = trabalho.de(raiz)
-    palavras = preparar_termos(ler_palavras(pt.entradas))
     planilha = cl.importar_casas(pt.planilha_casas)
-    perguntas.mostrar('\n' + texto_das_palavras(palavras) + '\n')
     paralelo = padroes.padroes_paralelo()
+    palavras: list[str] = []
+    origem = ''
     while True:
+        if not palavras:
+            try:
+                linhas, origem = escolher_palavras(pt, perguntas, abrir)
+            except Voltar:
+                return None
+            palavras = preparar_termos(linhas)
         try:
             projeto, novo = abrir_ou_criar(pt.raiz, perguntas, voltar=True)
         except Voltar:
-            return None
+            palavras = []  # de volta às palavras-chave
+            continue
         if not novo and gp.carregar_config(projeto) is not None:
             texto = fluxo_retomar(raiz, cliente, perguntas, contexto, projeto)
             if texto is None and not contexto.cancelado:
@@ -902,7 +913,10 @@ def fluxo_novo(
         decisao: dict[str, str] = {}
 
         def confirmar(
-            r: Respostas, projeto: gp.Projeto = projeto, decisao: dict[str, str] = decisao
+            r: Respostas,
+            projeto: gp.Projeto = projeto,
+            decisao: dict[str, str] = decisao,
+            palavras: list[str] = palavras,
         ) -> None:
             perguntas.mostrar(texto_de_confirmacao(projeto, palavras, r, paralelo))
             decisao['escolha'] = perguntas.escolher(
@@ -927,7 +941,7 @@ def fluxo_novo(
         'novo' if novo else 'retomada',
         terminal=contexto.tela.terminal(),
     )
-    config = configuracao_nova(palavras, respostas)
+    config = configuracao_nova(palavras, respostas, origem)
     gp.salvar_config(projeto, config)
     return _executar_e_resumir(projeto, config, cliente, raiz, contexto)
 
@@ -994,7 +1008,8 @@ def fluxo_retomar(
         projeto.internos, projeto.nome, 'retomada', terminal=contexto.tela.terminal()
     )
     log.info('\nRetomando o projeto %s', projeto.nome)
-    avisar_palavras_mudadas(raiz, config['palavras'])
+    if config.get('origem_palavras') != 'digitadas':
+        avisar_palavras_mudadas(raiz, config['palavras'])
     return _executar_e_resumir(projeto, config, cliente, raiz, contexto)
 
 

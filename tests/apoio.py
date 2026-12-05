@@ -356,7 +356,8 @@ def sapl_fase1(falhar=True):
 def respostas_novo_projeto(
     nome='teste', tabela=None, estados='', quantas='1', pdfs='n', autoria='n'
 ):
-    """Projeto novo: nome, [lista de casas], estados, quantas, PDFs, "Começar", autoria.
+    """Projeto novo: usar a planilha de palavras, nome, [lista de casas], estados, quantas,
+    PDFs, "Começar", autoria.
 
     `autoria` responde à oferta do fim (autoria e tramitação do resultado);
     sobra no roteiro, sem problema, quando a oferta não aparece.
@@ -365,7 +366,7 @@ def respostas_novo_projeto(
     arquivos_csv/casas_resultado.csv; `estados` '' = todos; `quantas` '1' todas,
     '2' teste com 10.
     """
-    return ['1', nome, *([tabela] if tabela else []), estados, quantas, pdfs, '1', autoria]
+    return ['1', '1', nome, *([tabela] if tabela else []), estados, quantas, pdfs, '1', autoria]
 
 
 def respostas_retomar(posicao='1', autoria='n'):
