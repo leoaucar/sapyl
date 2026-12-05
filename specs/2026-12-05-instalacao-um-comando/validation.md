@@ -1,7 +1,7 @@
 # Validation: One-command install (PyPI + uv)
 
 - **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-- **Status:** §1, §2 and §3 passed on 2026-12-05; §4 after the merge and the Release
+- **Status:** Passed (all sections, 2026-12-05)
 
 Each check says how it is done and what counts as a pass. Nothing here
 touches a real SAPL site. Uploads (TestPyPI, PyPI), tags and the merge
@@ -12,7 +12,7 @@ happen only with the maintainer's go-ahead.
 | Id | Step | Done when |
 |----|------|-----------|
 | S1 | test.pypi.org: pending publisher — project `sapyl`, owner `leoaucar`, repository `sapyl`, workflow `publicar.yml`, environment `testpypi` | listed under "Publishing" in the account (done by the maintainer 2026-12-05; used by P1) |
-| S2 | pypi.org: same, environment `pypi` | listed |
+| S2 | pypi.org: same, environment `pypi` | listed (done by the maintainer 2026-12-05; used by R1) |
 | S3 | GitHub → Settings → Environments: `testpypi`, and `pypi` with the maintainer as required reviewer | both exist (created 2026-12-05 through the API with the maintainer's agreement: `pypi` with the maintainer as required reviewer and deployments only from tags `v*`; `testpypi` unrestricted) |
 
 ## 1. Automated (offline)
@@ -108,3 +108,18 @@ Future releases are not affected (the file is on `main` from now on).
 | P3 | **Pass, in a clean home instead of a container** (no Docker or Podman on this machine; a fresh user needs sudo). `env -i` with an empty `HOME` in the scratchpad: the documented `curl -LsSf https://astral.sh/uv/install.sh \| sh` installed uv 0.13.13 into that home; `UV_PYTHON_PREFERENCE=only-managed` made uv download CPython 3.12.16 into it; `uv tool install --python 3.12 "sapyl @ <TestPyPI wheel URL>"` took the dependencies from PyPI; `sapyl --version` = `0.5.0.dev1`; `sapyl` in a pty showed the first-run screen and the menu, exit code 0 |
 | P4 | **Pass.** From that environment: `versao_nova.consultar(url='https://test.pypi.org/pypi/sapyl/json')` = `0.5.0.dev1`; `mais_nova` gives False (also against `0.0.1`: pre-releases are ignored); `instalado_com_uv()` = True |
 | P5 | **Pass.** `https://test.pypi.org/integrity/sapyl/0.5.0.dev1/sapyl-0.5.0.dev1-py3-none-any.whl/provenance` (HTTP 200): publisher `{kind: GitHub, repository: leoaucar/sapyl, workflow: publicar.yml, environment: testpypi}` |
+
+### §4 After the merge and the Release (2026-12-05, with the maintainer's go-ahead)
+
+Merge `45a7c0f` on `main` (CI green: `testes` 3.10/3.12, `instalacao`,
+`instalacao-uv` on the three systems; the `pagina` deploy failed once with
+"No artifacts named github-pages were found", a GitHub-side error, and
+passed on re-run). Tag `v0.6.0`, Release
+<https://github.com/leoaucar/sapyl/releases/tag/v0.6.0>.
+
+| Id | Result |
+|----|--------|
+| R1 | **Pass.** The Release started `publicar` run [47577866633](https://github.com/leoaucar/sapyl/actions/runs/47577866633): `construir` green (tag = `__version__`), `pypi` waited for the maintainer's approval, then uploaded; `testpypi` skipped. <https://pypi.org/project/sapyl/0.6.0/> has the wheel and the sdist; the name `sapyl` was accepted. Provenance (`/integrity/sapyl/0.6.0/sapyl-0.6.0-py3-none-any.whl/provenance`): `{kind: GitHub, repository: leoaucar/sapyl, workflow: publicar.yml, environment: pypi}` |
+| R2 | **Pass, in a clean home** (no container available, as in P3). `env -i` with an empty `HOME`: the documented `curl -LsSf https://astral.sh/uv/install.sh \| sh`, then `uv tool install --python 3.12 sapyl` (uv-managed Python only) installed `sapyl==0.6.0` from PyPI; `sapyl --version` = `sapyl 0.6.0`; `sapyl` in a pty: first-run screen, menu, no notice; `versao.json` written with `ultima` `0.6.0`. Not repeated in the maintainer's own uv tool folder (installs in this task were kept to the scratchpad); the maintainer can run the two commands there |
+| R3 | **Pass.** `uv tool upgrade sapyl` → `Nothing to upgrade` |
+| R4 | **Pass.** Same environment, `__version__` edited to `0.5.0`, `versao.json` removed: the header shows `Há uma versão nova do SAPyL: 0.6.0 (você tem a 0.5.0). Para atualizar, saia do programa e rode: uv tool upgrade sapyl`; `versao.json` rewritten (`ultima` `0.6.0`). `strace -e trace=connect`: one DNS query and one TCP connection to PyPI (the other `connect` calls to PyPI's addresses were glibc's UDP probes for address sorting, which send nothing) |

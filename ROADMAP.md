@@ -328,10 +328,9 @@ programa não depender de rodar dentro da pasta do código.
 ### Fase 2d: Instalar com um comando só
 Spec [`specs/2026-12-05-instalacao-um-comando/`](specs/2026-12-05-instalacao-um-comando/).
 
-- [ ] Publicar o pacote no **PyPI** como `sapyl`, pelo GitHub Actions com
+- [x] Publicar o pacote no **PyPI** como `sapyl`
+      (<https://pypi.org/project/sapyl/>), pelo GitHub Actions com
       *Trusted Publishing* (sem senha guardada), ensaiado antes no TestPyPI
-      (o workflow `publicar.yml` está pronto; a primeira publicação é a
-      versão 0.6.0)
 - [x] Instruções com o **`uv`**: instalar o `uv` (um comando por sistema) e
       depois `uv tool install --python 3.12 sapyl`; o `uv` baixa o Python
       sozinho, sem git, sem ambiente virtual para ativar; `sapyl` passa a
@@ -342,6 +341,12 @@ Spec [`specs/2026-12-05-instalacao-um-comando/`](specs/2026-12-05-instalacao-um-
       desliga na Ajuda ou com `SAPYL_SEM_AVISO=1`)
 - [x] README e página com essa instalação como a principal, mantendo a
       instalação pelo código para quem quiser
+
+> **Situação:** concluída e publicada em 05/12/2026 na versão **0.6.0**
+> (no PyPI e nas
+> [Releases](https://github.com/leoaucar/sapyl/releases/tag/v0.6.0)),
+> com a validação completa em
+> [`validation.md`](specs/2026-12-05-instalacao-um-comando/validation.md).
 
 ### Fase 2e: Executáveis para baixar
 Desde a Fase 2d, instalar são dois comandos no terminal e usar é digitar
