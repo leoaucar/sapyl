@@ -68,4 +68,4 @@ Rules for every task (same as earlier specs):
 - [x] **T09 Docs, ROADMAP and version** (plan §8)
   - README, `docs/index.html`, `tech-stack.md`, ROADMAP, `LEIA-ME.txt`
     text, version 0.5.0.
-- [ ] **T10 Validation** ([validation.md](validation.md))
+- [x] **T10 Validation** ([validation.md](validation.md))

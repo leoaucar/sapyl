@@ -292,21 +292,21 @@ Spec [`specs/2026-12-05-pasta-de-trabalho/`](specs/2026-12-05-pasta-de-trabalho/
 É o primeiro passo, porque os executáveis (Fase 2e) só funcionam se o
 programa não depender de rodar dentro da pasta do código.
 
-- [ ] **Rodar o `sapyl` de qualquer pasta:** uma pasta de trabalho
+- [x] **Rodar o `sapyl` de qualquer pasta:** uma pasta de trabalho
       (`Documentos/SAPyL`), escolhida no primeiro uso e trocada pelo menu,
       com a planilha de palavras-chave pronta para preencher; pastas antigas
       com `arquivos_csv/` continuam funcionando
-- [ ] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
+- [x] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
       casas atualizada**: a de 2023 (1.404 casas) somada à lista do
       Interlegis de 06/11/2026 (1.163): 1.714 casas, com a coluna `Fonte`
-- [ ] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
+- [x] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
       planilha pelo menu
-- [ ] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
+- [x] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
       de resultado; as edições feitas no `.xlsx` (como a coluna `Relevante`)
       valem no modo atualização e na autoria
-- [ ] **Pasta do projeto mais limpa:** só o resultado e os PDFs no topo; o
+- [x] **Pasta do projeto mais limpa:** só o resultado e os PDFs no topo; o
       resto em `dados_internos/` (projetos antigos lidos como estão)
-- [ ] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
+- [x] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
       voltar ao menu
 
 ### Revisão da governança (depois da Fase 2c)

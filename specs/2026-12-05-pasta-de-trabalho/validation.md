@@ -1,7 +1,7 @@
 # Validation: Work folder, Excel output and a tidy project folder
 
 - **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-- **Status:** In progress (automated and manual checks passed 2026-12-05; real-site checks pending)
+- **Status:** Passed (2026-12-05)
 
 Each check says how it is done and what counts as a pass. Real-site checks
 (V-R) are run only after the user agrees, with "teste com 10 casas" and
@@ -80,6 +80,19 @@ while the driver pressed Enter; the program correctly showed "Não consegui
 ler … File is not a zip file" and offered the options again. The driver now
 waits for the file.
 
-### Real sites
+### Real sites (2026-12-05, with the user's go-ahead)
 
-Pending the user's go-ahead (R1–R4).
+Driver: [`ferramentas/validar_sites.py`](ferramentas/validar_sites.py), same
+temporary HOME/settings as above, the clean install, a fake `xdg-open` that
+only logs. Keyword `plano diretor` typed in the program, state AC, no PDFs.
+
+| Id | Result |
+|----|--------|
+| R1 | OK: first run → `Documentos/SAPyL`; project `r1` (10 houses): 196 matters; project top = `dados_internos/`, `r1_resultado_final.csv`, `r1_resultado_final.xlsx`; summary points to the `.xlsx`; *E agora?* opened the spreadsheet, then the folder |
+| R2 | OK: `Relevante` column added to the `.xlsx` (2 rows marked) and saved again by LibreOffice (`--convert-to xlsx`); "Atualizar um projeto" asked "só as relevantes", 2 matters updated; `r1_resultado_final_ATUALIZADO_05_12_2026.xlsx` keeps `Relevante` |
+| R3 | OK: authors and procedure of the newest result (the update): output `.csv` and `.xlsx` at the project top; partial and state files in `dados_internos/` |
+| R4 | OK: project `r4` with all 16 AC houses of the merged list: 14 from both lists (all up), 1 only in 2026-11 (Acrelândia, up), 1 only in 2023 (Tarauacá, `dns`: down). 196 matters from 3 houses |
+
+Note for the later house-list check (ROADMAP 2g): 15 of 16 AC houses
+answer, but only 3 have any matter for `plano diretor`, which supports the
+per-house content check (a broad search for recent matters).
