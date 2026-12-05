@@ -30,7 +30,7 @@ Rules for every task (same as earlier specs):
   - Tests: `test_excel.py` (round trip, illegal characters, long cells,
     too many rows with a small limit, OSError keeps the CSV, newest file),
     `test_autoria.py` (`.xlsx` input and output).
-- [ ] **T03 Work folder module** (FR-1 to FR-6; plan §4)
+- [x] **T03 Work folder module** (FR-1 to FR-6; plan §4)
   - `sapyl/pasta.py`; autouse fixture `SAPYL_CONFIG`/no `SAPYL_PASTA`.
   - Tests: `test_pasta.py` (resolution order, old layout, saved/broken/missing
     preference, Documents folder per OS, preparing idempotent, template

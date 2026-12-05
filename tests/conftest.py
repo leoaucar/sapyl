@@ -24,6 +24,13 @@ def bloquear_rede(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def configuracoes_isoladas(tmp_path_factory, monkeypatch):
+    """As configurações da pessoa ficam numa pasta temporária; sem `SAPYL_PASTA`."""
+    monkeypatch.setenv('SAPYL_CONFIG', str(tmp_path_factory.mktemp('config_sapyl')))
+    monkeypatch.delenv('SAPYL_PASTA', raising=False)
+
+
+@pytest.fixture(autouse=True)
 def limpar_log():
     """Remove os handlers de log criados por `registro.configurar` em cada teste."""
     yield
