@@ -372,6 +372,31 @@ arquivo, abrir com dois cliques e chegar direto ao menu.
 - [ ] Página do projeto e README com um botão "Baixar" por sistema (o
       programa pronto, não o código)
 
+> **Próximo passo (05/12/2026):** escrever a spec
+> (`specs/<data>-executaveis/`, trilha completa: spec → plano → tarefas →
+> validação). Ainda não há spec. Decisões para tomar com o mantenedor na
+> spec:
+> - **Assinatura:** assinar ou não os executáveis (macOS: conta de
+>   desenvolvedor da Apple, US$ 99/ano, e "notarização"; Windows:
+>   certificado ou Azure Trusted Signing) ou só documentar os avisos.
+> - **Linux:** AppImage, `.tar.gz` ou também `.deb`.
+> - **macOS:** só Apple Silicon (arm64) ou também Intel (x86_64 / universal2).
+> - **Abrir com dois cliques** em cada sistema (`.exe` que abre o terminal;
+>   no macOS, `.app` ou `.command`; no Linux, depende do gerenciador de
+>   arquivos).
+> - **Atualizar um executável:** o aviso de versão nova (0.6.0) manda rodar
+>   `uv tool upgrade sapyl` ou ler o README; para quem usa o executável,
+>   precisa de outra instrução (baixar de novo na página), detectada pelo
+>   próprio programa (por exemplo, `sys.frozen`).
+> - O **§8 da constituição** passa a valer como regra a partir da primeira
+>   versão com executáveis: instalar, atualizar e usar sem digitar comandos.
+> - PyInstaller: conferir a licença (GPL com exceção para o programa gerado)
+>   e o tamanho dos arquivos (pandas, numpy).
+>
+> Pendência pequena, fora da spec: os jobs antigos do CI usam
+> `actions/checkout@v4` e `actions/setup-python@v5` (aviso de Node 20
+> descontinuado); trocar pelas versões atuais (v7) numa correção.
+
 ### Fase 2f: Conferir no Windows e no macOS
 - [ ] **Teste de uso** feito por uma pessoa pesquisadora sem experiência com
       terminal, só com as instruções da página: baixar, abrir, criar um
