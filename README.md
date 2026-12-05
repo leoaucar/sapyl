@@ -148,6 +148,9 @@ projetos; sem internet, não aparece nada. Para desligar: no menu, **Ajuda** →
 **Desligar o aviso de versão nova** (ou defina a variável de ambiente
 `SAPYL_SEM_AVISO=1`).
 
+Quem instalou com o `pip` (`pip install sapyl`, num ambiente virtual): com
+o ambiente ativado, rode `pip install -U sapyl`.
+
 Quem instalou pelo código (com `git clone`): na pasta do código, com o
 ambiente ativado, rode `git pull` e depois `pip install .`; ou passe para a
 instalação com o uv (veja abaixo).
