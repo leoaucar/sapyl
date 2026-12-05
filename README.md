@@ -586,6 +586,12 @@ O desenvolvimento segue specs em [`specs/`](specs/) (constituição, stack e uma
 pasta por mudança). [`AGENTS.md`](AGENTS.md) resume as regras para quem (ou
 qual agente de IA) for mexer no código.
 
+## Versões
+
+O que mudou em cada versão está em [`CHANGELOG.md`](CHANGELOG.md) e nas
+páginas de cada versão em <https://github.com/leoaucar/sapyl/releases>.
+Para ver a versão instalada: `sapyl --version`.
+
 ## Licença
 
 Copyright (C) 2023–2026 Leonardo Nogueira Aucar. Concepção e revisão: Renata
