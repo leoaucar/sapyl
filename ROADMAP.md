@@ -280,12 +280,97 @@ Spec [`specs/2026-10-30-interface-terminal/`](specs/2026-10-30-interface-termina
 > 30/10/2026 (versão 0.4.0; veja o `validation.md` da spec). A validação
 > achou e corrigiu três problemas (um travamento depois da oferta da autoria,
 > a lista de estados com Enter sem marcar e a estimativa do tempo restante) e
-> subiu o limite por servidor para 150. Ficou de fora só o Windows (Fase 2c).
+> subiu o limite por servidor para 150. Ficou de fora só o Windows (Fase 2f).
 
-### Fase 2c: Fluxo de trabalho e novas opções
+### Sequência "instalar e usar sem saber programar" (decidida em 05/12/2026)
+O objetivo das Fases 2c a 2f é que uma pessoa que nunca usou o terminal
+consiga baixar, abrir e usar o SAPyL. A Fase 2g reúne o resto do fluxo de
+trabalho que a revisão da Fase 2b encontrou.
+
+### Fase 2c: Pasta de trabalho, planilha do Excel e pasta do projeto mais limpa
+Spec [`specs/2026-12-05-pasta-de-trabalho/`](specs/2026-12-05-pasta-de-trabalho/).
+É o primeiro passo, porque os executáveis (Fase 2e) só funcionam se o
+programa não depender de rodar dentro da pasta do código.
+
+- [ ] **Rodar o `sapyl` de qualquer pasta:** uma pasta de trabalho
+      (`Documentos/SAPyL`), escolhida no primeiro uso e trocada pelo menu,
+      com a planilha de palavras-chave pronta para preencher; pastas antigas
+      com `arquivos_csv/` continuam funcionando
+- [ ] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
+      casas atualizada**: a de 2023 (1.404 casas) somada à lista do
+      Interlegis de 06/11/2026 (1.163), com a coluna `Fonte`
+- [ ] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
+      planilha pelo menu
+- [ ] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
+      de resultado; as edições feitas no `.xlsx` (como a coluna `Relevante`)
+      valem no modo atualização e na autoria
+- [ ] **Pasta do projeto mais limpa:** só o resultado e os PDFs no topo; o
+      resto em `dados_internos/` (projetos antigos lidos como estão)
+- [ ] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
+      voltar ao menu
+
+### Fase 2d: Instalar com um comando só
+- [ ] Publicar o pacote no **PyPI** (conferir se o nome `sapyl` está livre)
+- [ ] Instruções com o **`uv`**: instalar o `uv` (um comando por sistema) e
+      depois `uv tool install sapyl`; o `uv` baixa o Python sozinho, sem git,
+      sem ambiente virtual para ativar; `sapyl` passa a funcionar em
+      qualquer terminal
+- [ ] Atualizar com `uv tool upgrade sapyl`; aviso no programa quando há
+      versão nova (avaliar)
+- [ ] README e página com essa instalação como a principal, mantendo a
+      instalação pelo código para quem quiser
+
+### Fase 2e: Executáveis para baixar
+Hoje é preciso instalar o Python, usar o terminal e ativar um ambiente
+virtual a cada uso, o que afasta quem nunca programou. O objetivo é baixar um
+arquivo, abrir com dois cliques e chegar direto ao menu.
+
+- [ ] **Executáveis prontos** para Windows, Linux e macOS, com o Python e as
+      bibliotecas dentro, gerados com **PyInstaller** (conferir a licença,
+      compatível com AGPL-3.0); no Windows, um `.zip` em modo pasta
+      ("onedir"), que abre mais rápido e é menos marcado por antivírus
+- [ ] **Versão para Linux** num formato fácil de rodar (AppImage, ou um
+      `.tar.gz` com o executável) e, se valer a pena, um pacote `.deb`
+- [ ] **Publicação automática** nas *Releases* do GitHub: o CI gera os
+      arquivos dos três sistemas a cada nova versão (tag), com as somas de
+      verificação (SHA-256); macOS gerado em máquinas macOS do CI
+- [ ] **Abrir com dois cliques:** o executável abre uma janela de terminal
+      com o menu; no fim, a janela espera um `Enter` antes de fechar, para dar
+      tempo de ler o resumo
+- [ ] **Avisos do sistema:** documentar, com imagens, o que fazer quando o
+      Windows (SmartScreen) ou o macOS (Gatekeeper) avisam que o programa não
+      é reconhecido; avaliar assinar os executáveis (no macOS, a conta de
+      desenvolvedor da Apple é paga)
+- [ ] Página do projeto e README com um botão "Baixar" por sistema (o
+      programa pronto, não o código)
+
+### Fase 2f: Conferir no Windows e no macOS
+- [ ] **Teste de uso** feito por uma pessoa pesquisadora sem experiência com
+      terminal, só com as instruções da página: baixar, abrir, criar um
+      projeto de teste, abrir a planilha
+- [ ] **Interface no Windows** (menus com as setas, acentos, painel ao vivo,
+      Ctrl+C, abrir pasta e planilha): ficou de fora da validação da Fase 2b
+- [ ] **Interface no macOS** (os mesmos itens)
+- [ ] No CI, um teste mínimo dos executáveis em cada sistema
+      (`sapyl --version`)
+
+### Fase 2g: Fluxo de trabalho e novas opções
 O que a revisão da Fase 2b encontrou no fluxo de trabalho e ficou para depois
-da interface (lista em `specs/2026-10-30-interface-terminal/spec.md`, §9).
-Decidir na spec o que vai para a Fase 7.
+(lista em `specs/2026-10-30-interface-terminal/spec.md`, §9), menos o que
+foi para a Fase 2c. Decidir na spec o que vai para a Fase 7.
+
+**Lista de casas**
+- [ ] **Conferir as duas listas de casas nos sites reais:** testar as casas
+      que só estão na lista de 2023 (551) e as que só estão na do Interlegis
+      (311), e decidir quais estão desatualizadas (site fora do ar, endereço
+      novo, casa que saiu do SAPL)
+- [ ] **Testar a lista de casas** sozinha, fora de um projeto novo
+- [ ] **Lista de casas na página do projeto, com a situação de cada uma:**
+      uma tabela (filtro por UF e busca pelo nome) com a casa, o município, a
+      UF, o endereço do SAPL, se o site estava no ar no último teste (e o
+      motivo, quando fora), a fonte da lista e a data do teste; gerada a
+      partir da conferência acima e atualizada a cada nova conferência (um
+      arquivo de dados na pasta `docs/`, lido pela página)
 
 **Novas opções no menu**
 - [ ] **Ampliar um projeto:** acrescentar palavras-chave ou estados a um
@@ -297,7 +382,6 @@ Decidir na spec o que vai para a Fase 7.
 - [ ] **Baixar os PDFs depois:** baixar os textos de um projeto já pronto
       (todos ou só os `Relevante`), sem raspar tudo de novo como no modo
       atualização
-- [ ] **Testar a lista de casas** sozinha, fora de um projeto novo
 - [ ] **Configurações** no menu (casas ao mesmo tempo, limite por servidor),
       em vez de editar o `config.json`
 
@@ -310,6 +394,7 @@ Decidir na spec o que vai para a Fase 7.
       por minuto do site dela; numa execução completa, essa cauda pode passar
       de uma hora. Aumentar as casas ao mesmo tempo (ex.: 10) não ajuda: 5
       casas já bastam para chegar ao teto de 150 do servidor
+- [ ] **Retomar a busca da última página**, em vez de começar da página 1
 
 **Interface e página**
 - [ ] **Opção selecionada mais evidente nos menus do terminal:** hoje só a
@@ -320,62 +405,16 @@ Decidir na spec o que vai para a Fase 7.
       identidade atual da página (a marca SAP**y**L com o "y" em destaque e o
       desenho do plenário), em SVG e nos tamanhos PNG usuais, funcionando nos
       temas claro e escuro
-
-- [ ] **Conferir a interface no Windows** (menus com as setas, acentos, painel
-      ao vivo, Ctrl+C): ficou de fora da validação da Fase 2b, por falta de uma
-      máquina com Windows
 - [ ] **Logotipos da Ação Educativa e do Fundo Malala nos créditos da página:**
       os arquivos estão em `Visual_Identity/parceiros/`, mas **só entram no
       site depois do ok de cada organização** (pedir também a versão oficial
       do logotipo)
 
-**Arquivos e fluxo**
-- [ ] **Planilha que o Excel abre direito:** hoje o CSV sai em UTF-8 sem BOM
-      e separado por vírgula, e o Excel em português mostra os acentos
-      errados e tudo numa coluna. Gravar também um `.xlsx` ou um CSV que o
-      Excel lê corretamente
-- [ ] **Pasta do projeto mais limpa:** o resultado final fica no meio dos
-      arquivos internos (estado, páginas, links, matérias, cache, logs…); levar os internos para uma subpasta, lendo os
-      projetos antigos como estão
-- [ ] **Rodar o `sapyl` de qualquer pasta:** a planilha de casas junto com o
-      pacote e o arquivo de palavras num lugar conhecido (ou copiado para o
-      projeto ao criá-lo, para o projeto ficar completo)
-- [ ] **Retomar a busca da última página**, em vez de começar da página 1
+**Arquivos**
 - [ ] **Modo atualização:** um arquivo `_ATUALIZADO_<dd_mm_aaaa>` por
       execução (data num formato diferente do dos logs, `aaaa-mm-dd`); os
       arquivos se acumulam
-- [ ] **Autoria e tramitação:** onde fica a saída (ao lado da entrada) e o
-      nome do arquivo
-
-### Fase 2d: Instalação fácil (versões para baixar)
-Hoje é preciso instalar o Python, usar o terminal e ativar um ambiente
-virtual a cada uso, o que afasta quem nunca programou. O objetivo é baixar um
-arquivo, abrir com dois cliques e chegar direto ao menu.
-
-- [ ] **Executáveis prontos** para Windows (`.exe`), Linux e macOS, com o
-      Python e as bibliotecas dentro, gerados com **PyInstaller** (ou
-      similar; conferir a licença, compatível com AGPL-3.0)
-- [ ] **Versão para Linux** num formato fácil de rodar (AppImage, ou um
-      `.tar.gz` com o executável) e, se valer a pena, um pacote `.deb`
-- [ ] **Publicação automática** nas *Releases* do GitHub: o CI gera os
-      arquivos dos três sistemas a cada nova versão (tag), com as somas de
-      verificação (SHA-256)
-- [ ] **Arquivos de entrada junto com o programa:** a planilha de casas e os
-      exemplos de palavras-chave vêm no pacote; o programa cria (ou pede) uma
-      pasta de trabalho para os projetos, em vez de depender de rodar dentro
-      da pasta do código (liga com o item "rodar o `sapyl` de qualquer pasta"
-      da Fase 2c)
-- [ ] **Abrir com dois cliques:** o executável abre uma janela de terminal
-      com o menu; no fim, a janela espera um `Enter` antes de fechar, para dar
-      tempo de ler o resumo
-- [ ] **Avisos do sistema:** documentar o que fazer quando o Windows
-      (SmartScreen) ou o macOS (Gatekeeper) avisam que o programa não é
-      reconhecido; avaliar assinar os executáveis
-- [ ] **Alternativa para quem já tem Python:** instalar com um comando só
-      (`pipx install sapyl` ou `uv tool install sapyl`), sem criar e ativar o
-      ambiente à mão; avaliar publicar no PyPI
-- [ ] Página do projeto e README com um botão "Baixar" por sistema, mantendo
-      a instalação pelo código para quem quiser
+- [ ] **Autoria e tramitação:** o nome do arquivo de saída
 
 ### Fase 3: Saída em banco SQL e armazenamento de documentos
 - [ ] Gravar os resultados em **SQLite** (padrão, um arquivo `.db` por projeto)
