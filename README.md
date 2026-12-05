@@ -19,7 +19,7 @@ publicações, cite assim:
 > Sistema de Apoio Legislativo*. 2023–2026. Software livre (AGPL-3.0).
 
 Versões anteriores a 0.2 se chamavam *sapl_scrap*. Veja também
-[AUTHORS.md](AUTHORS.md).
+[AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 ## Para que serve
 
@@ -62,7 +62,7 @@ Uma execução completa é demorada justamente por respeitar os limites: uma
 casa com 1 000 matérias leva cerca de 30 minutos, e as casas que ficam no
 mesmo servidor dividem o limite dele (veja
 [Várias casas ao mesmo tempo](#várias-casas-ao-mesmo-tempo)). Veja
-estimativas e próximos passos no [ROADMAP](ROADMAP.md).
+estimativas e próximos passos no [ROADMAP](https://github.com/leoaucar/sapyl/blob/main/ROADMAP.md).
 
 ## Origem e créditos
 
@@ -77,14 +77,14 @@ com apoio do Fundo Malala.
 - **Realização:** Ação Educativa
 - **Apoio:** Fundo Malala
 - **Desenvolvimento:** Leonardo Aucar, Renata Aquino e Fernanda Moura (veja
-  [AUTHORS.md](AUTHORS.md))
+  [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md))
 
 ## Instalação (uma vez só)
 
 Hoje o SAPyL roda pelo **terminal** (a tela de comandos do computador). Não é
 preciso saber programar: basta copiar os comandos abaixo, um de cada vez, e
 apertar `Enter`. Uma versão para baixar e abrir com dois cliques está no
-[ROADMAP](ROADMAP.md).
+[ROADMAP](https://github.com/leoaucar/sapyl/blob/main/ROADMAP.md).
 
 **1. Instale o Python e o git**
 
@@ -540,7 +540,7 @@ a mesma entrada: só o que falta (ou falhou) é buscado de novo.
 ## Testes
 
 Os testes rodam sem internet, com páginas reais do SAPL salvas em
-`tests/fixtures/` (veja o [README das fixtures](tests/fixtures/README.md)).
+`tests/fixtures/` (veja o [README das fixtures](https://github.com/leoaucar/sapyl/blob/main/tests/fixtures/README.md)).
 
 ```bash
 pip install -e ".[dev]"                  # o programa em modo editável, mais pytest e ruff
@@ -582,29 +582,29 @@ O código fica no pacote `sapyl/`. `programa.py`, na raiz, é só um atalho.
 | `sapyl/registro.py`     | Log e resumo final                                            |
 | `sapyl/autoria.py`      | Autoria e tramitação                                          |
 
-O desenvolvimento segue specs em [`specs/`](specs/) (constituição, stack e uma
-pasta por mudança). [`AGENTS.md`](AGENTS.md) resume as regras para quem (ou
+O desenvolvimento segue specs em [`specs/`](https://github.com/leoaucar/sapyl/tree/main/specs) (constituição, stack e uma
+pasta por mudança). [`AGENTS.md`](https://github.com/leoaucar/sapyl/blob/main/AGENTS.md) resume as regras para quem (ou
 qual agente de IA) for mexer no código.
 
 ## Versões
 
-O que mudou em cada versão está em [`CHANGELOG.md`](CHANGELOG.md) e nas
+O que mudou em cada versão está em [`CHANGELOG.md`](https://github.com/leoaucar/sapyl/blob/main/CHANGELOG.md) e nas
 páginas de cada versão em <https://github.com/leoaucar/sapyl/releases>.
 Para ver a versão instalada: `sapyl --version`.
 
 ## Licença
 
 Copyright (C) 2023–2026 Leonardo Nogueira Aucar. Concepção e revisão: Renata
-Aquino e Fernanda Moura. Veja [AUTHORS.md](AUTHORS.md).
+Aquino e Fernanda Moura. Veja [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 Este programa é software livre: você pode usá-lo, estudá-lo, modificá-lo e
 redistribuí-lo nos termos da **GNU Affero General Public License, versão 3**
-(veja [LICENSE](LICENSE)). Versões modificadas, inclusive as oferecidas como
+(veja [LICENSE](https://github.com/leoaucar/sapyl/blob/main/LICENSE)). Versões modificadas, inclusive as oferecidas como
 serviço pela rede, devem continuar livres sob a mesma licença.
 
 Termo adicional (seção 7, alínea b, da AGPL-3.0): cópias e versões modificadas
 devem preservar o aviso de copyright e os créditos de autoria de
-[AUTHORS.md](AUTHORS.md).
+[AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 Se você usar o programa ou os dados produzidos com ele em pesquisas ou
-publicações, pedimos que o cite como indicado em [AUTHORS.md](AUTHORS.md).
+publicações, pedimos que o cite como indicado em [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).

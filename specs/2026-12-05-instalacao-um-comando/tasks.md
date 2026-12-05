@@ -15,7 +15,7 @@ Rules for every task (same as earlier specs):
 
 ## Phase A: Package and CI
 
-- [ ] **T01 Package metadata, sdist contents and README links** (FR-1 to FR-3; plan §3)
+- [x] **T01 Package metadata, sdist contents and README links** (FR-1 to FR-3; plan §3)
   - `pyproject.toml`: keywords, classifiers, URLs; stale comment removed.
   - `MANIFEST.in` (include AUTHORS/CHANGELOG; prune tests, specs, docs,
     Visual_Identity).

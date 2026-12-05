@@ -1,0 +1,9 @@
+# O que vai na sdist além do pacote (README, LICENSE e pyproject.toml já vão).
+# Os testes precisam das fixtures, que não vão; specs, site e identidade
+# visual ficam só no repositório.
+include AUTHORS.md CHANGELOG.md
+prune tests
+prune specs
+prune docs
+prune Visual_Identity
+global-exclude *.py[cod]
