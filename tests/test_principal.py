@@ -72,9 +72,9 @@ def test_projeto_novo_do_comeco_ao_fim(projeto_tmp, cliente, sessao, sapl):
         'sapl.a.ac.leg.br_38415.pdf',
         'sapl.a.ac.leg.br_43301.pdf',
     ]
-    config = json.loads((pasta / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads((pasta / 'dados_internos' / 'config.json').read_text(encoding='utf-8'))
     assert config['palavras'] == [P, ORC] and config['downloads'] is True
-    logs = sorted(p.name for p in (pasta / 'logs').iterdir())
+    logs = sorted(p.name for p in (pasta / 'dados_internos' / 'logs').iterdir())
     assert len(logs) == 1 and logs[0].startswith('teste_') and logs[0].endswith('_novo.log')
     assert not (pasta / 'teste.log').exists()
     # todas as casas testadas e sem filtro: a tabela geral é atualizada
@@ -106,7 +106,9 @@ def test_tabela_de_casas_reaproveitada_e_filtrada(projeto_tmp, cliente, sessao, 
     )
     respostas = respostas_novo_projeto('sul', tabela='1', estados='sul-sudeste')
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'sul_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'sul_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['estados'] == ['PR'] and 'sul_sudeste' not in config
     assert not any(u.rstrip('/').endswith('.leg.br') for u in sessao.pedidos)  # nenhum teste de URL
     assert not any('sapl.a.ac.leg.br' in u for u in sessao.pedidos)  # AC filtrado
@@ -118,12 +120,13 @@ def test_modo_atualizacao(projeto_tmp, cliente, sessao, sapl):
     sessao.pedidos.clear()
     assert programa.main(roteiro(*respostas_atualizar('n')), cliente, projeto_tmp) == 0
     pasta = projeto_tmp / 'teste_proj'
-    atualizados = sorted(p.name for p in pasta.glob('*_ATUALIZADO_*'))
+    # no topo, só o resultado (.csv e .xlsx); o resto em dados_internos/
+    atualizados = sorted(p.relative_to(pasta).as_posix() for p in pasta.rglob('*_ATUALIZADO_*'))
     assert [n.split('_ATUALIZADO_')[0] for n in atualizados] == [
-        'teste_estado',
-        'teste_materias_legislativas',
+        'dados_internos/teste_estado',
+        'dados_internos/teste_materias_legislativas',
         'teste_resultado_final',
-        'teste_resultado_final',  # .csv e .xlsx
+        'teste_resultado_final',
     ]
     final = ler_final(next(pasta.glob('teste_resultado_final_ATUALIZADO_*.csv')))
     assert final['sapl_id'].tolist() == ['38415', '43301', '43300', '42263']
@@ -164,7 +167,7 @@ def test_ctrl_c_no_meio_da_raspagem_permite_retomar(
 
     monkeypatch.setattr(materias, 'raspar_materia', raspar_e_cair)
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 1
-    estado = Estado(projeto_tmp / 'teste_proj' / 'teste_estado.csv')
+    estado = Estado(projeto_tmp / 'teste_proj' / 'dados_internos' / 'teste_estado.csv')
     assert estado.contagens('materia') == {'ok': 1}
     estado.fechar()
 
@@ -229,7 +232,9 @@ def test_retomada_avisa_palavras_mudadas_e_usa_as_salvas(
     assert f'Do projeto, fora do arquivo (continuam): {ORC}' in aviso
     assert 'crie um projeto novo' in aviso
     assert not any('saneamento' in u for u in sessao.pedidos)
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['palavras'] == [P, ORC]
 
 
@@ -325,7 +330,7 @@ def test_autoria_de_um_projeto_usa_o_resultado_mais_recente(projeto_tmp, cliente
     assert programa.main(roteiro(*respostas_autoria()), cliente, projeto_tmp) == 0
     saida = pasta / 'teste_resultado_final_ATUALIZADO_01_01_2027_autoria_tramitacao.csv'
     assert ler_final(saida)['sapl_id'].tolist() == ['38415']
-    assert list((pasta / 'logs').glob('teste_*_autoria.log'))
+    assert list((pasta / 'dados_internos' / 'logs').glob('teste_*_autoria.log'))
 
 
 def test_autoria_de_um_csv_avulso(projeto_tmp, cliente, sessao, sapl, capsys):
@@ -362,13 +367,15 @@ def test_ctrl_c_na_autoria_explica_como_retomar(projeto_tmp, cliente, capsys):
 
 def test_projeto_novo_grava_os_padroes_de_paralelo(projeto_tmp, cliente, sessao, sapl):
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['paralelo'] == {'casas_ao_mesmo_tempo': 8, 'limite_por_servidor': 150}
 
 
 def test_projeto_antigo_sem_paralelo_usa_os_padroes(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
-    arquivo = projeto_tmp / 'teste_proj' / 'config.json'
+    arquivo = projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json'
     config = json.loads(arquivo.read_text(encoding='utf-8'))
     del config['paralelo']
     arquivo.write_text(json.dumps(config), encoding='utf-8')
@@ -377,7 +384,7 @@ def test_projeto_antigo_sem_paralelo_usa_os_padroes(projeto_tmp, cliente, sessao
 
 
 def _estragar_paralelo(pasta, valor):
-    arquivo = pasta / 'config.json'
+    arquivo = pasta / 'dados_internos' / 'config.json'
     config = json.loads(arquivo.read_text(encoding='utf-8'))
     config['paralelo'] = valor
     arquivo.write_text(json.dumps(config), encoding='utf-8')
@@ -452,7 +459,7 @@ def test_erro_inesperado_numa_casa_nao_perde_as_outras(
     assert 'escolha "Retomar um projeto" e depois "teste"' in capsys.readouterr().out
     assert any('1 casa(s) pararam' in r.getMessage() for r in caplog.records)
     assert any(r.exc_info for r in caplog.records)  # o traceback vai para o log
-    estado = Estado(projeto_tmp / 'teste_proj' / 'teste_estado.csv')
+    estado = Estado(projeto_tmp / 'teste_proj' / 'dados_internos' / 'teste_estado.csv')
     assert estado.contagens('busca') == {'completa': 4}  # as buscas das duas casas
     estado.fechar()
     monkeypatch.setattr(materias, 'raspar_materia', original)
@@ -535,7 +542,9 @@ def test_voltar_um_passo_de_cada_vez(projeto_tmp, cliente, sessao, sapl):
     # em "quantas" volta (3), muda para AC e PR, todas, sem PDFs, começa
     respostas = ['1', 'teste', 'SP', '2', 'n', '3', '<', '3', 'AC PR', '1', 'n', '1', 'n']
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['estados'] == ['AC', 'PR'] and config['limite'] == '1'
     assert not any('sapl.c.sp.leg.br' in u for u in sessao.pedidos)
     # com filtro de estados, a tabela geral de casas não é trocada
@@ -553,7 +562,7 @@ def test_nome_existente_pode_ser_retomado_pelo_novo(projeto_tmp, cliente, sessao
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     # novo, nome que existe, retomar este projeto, continuar, sem autoria
     assert programa.main(roteiro('1', 'teste', '1', '1', 'n'), cliente, projeto_tmp) == 0
-    logs = list((projeto_tmp / 'teste_proj' / 'logs').glob('*_retomada.log'))
+    logs = list((projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').glob('*_retomada.log'))
     assert len(logs) == 1
 
 
@@ -598,7 +607,7 @@ def test_terminal_organizado_por_etapas(projeto_tmp, cliente, sessao, sapl, caps
     assert 'Começando' not in terminal and 'Buscando os termos' not in terminal
     assert 'Matéria 1 de' not in terminal and 'Download 1 de' not in terminal
     assert 'Testando casa' not in terminal and 'página(s)' not in terminal
-    [log] = (projeto_tmp / 'teste_proj' / 'logs').iterdir()
+    [log] = (projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').iterdir()
     texto = log.read_text(encoding='utf-8')
     assert 'Matéria 1 de' in texto and 'Download 1 de' in texto and 'Testando casa 1 de 3' in texto
 
@@ -670,7 +679,7 @@ def test_oferta_de_autoria_aceita_roda_no_resultado(projeto_tmp, cliente, sessao
     assert 'Buscar agora a autoria e a tramitação das 4 matérias' in ler.perguntas[-1]
     pasta = projeto_tmp / 'teste_proj'
     assert (pasta / 'teste_resultado_final_autoria_tramitacao.csv').exists()
-    assert list((pasta / 'logs').glob('teste_*_autoria.log'))
+    assert list((pasta / 'dados_internos' / 'logs').glob('teste_*_autoria.log'))
     assert capsys.readouterr().err.count('===== Resumo') == 2
 
 
@@ -693,7 +702,9 @@ def test_resumo_com_proximos_passos(projeto_tmp, cliente, sessao, sapl, caplog):
 
 def test_config_json_estragado(projeto_tmp, cliente, sessao, sapl, capsys):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
-    (projeto_tmp / 'teste_proj' / 'config.json').write_text('{quebrado', encoding='utf-8')
+    (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').write_text(
+        '{quebrado', encoding='utf-8'
+    )
     capsys.readouterr()
     assert programa.main(roteiro('2', '1'), cliente, projeto_tmp) == 2
     saida = capsys.readouterr().out
@@ -729,7 +740,7 @@ def test_erro_inesperado_traceback_no_log_da_execucao(
 ):
     monkeypatch.setattr(programa, 'executar_projeto', lambda *a, **k: 1 / 0)
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 1
-    [log] = (projeto_tmp / 'teste_proj' / 'logs').iterdir()
+    [log] = (projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').iterdir()
     assert f'Os detalhes estão em {log}' in capsys.readouterr().out
     texto = log.read_text(encoding='utf-8')
     assert 'Traceback' in texto and 'ZeroDivisionError' in texto

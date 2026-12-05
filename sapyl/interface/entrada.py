@@ -72,10 +72,15 @@ def abrir_ou_criar(
 
 
 def resultado_mais_recente(projeto: Projeto) -> Path | None:
-    """O resultado final do projeto, ou o `_ATUALIZADO_` mais novo, se houver um."""
+    """O resultado final do projeto, ou o `_ATUALIZADO_` mais novo, se houver um.
+
+    Conta o `.csv` e o `.xlsx` de cada um: o editado por último vale.
+    """
     candidatos = [
         projeto.final,
+        projeto.final_xlsx,
         *projeto.pasta.glob(f'{projeto.nome}_resultado_final_ATUALIZADO_*.csv'),
+        *projeto.pasta.glob(f'{projeto.nome}_resultado_final_ATUALIZADO_*.xlsx'),
     ]
     existentes = [c for c in candidatos if c.is_file()]
     return max(existentes, key=lambda c: c.stat().st_mtime) if existentes else None
@@ -106,7 +111,7 @@ def escolher_projeto(
     """
     projetos = [Projeto(raiz, nome) for nome in projetos_existentes(raiz)]
     if so_com_resultado:
-        projetos = [p for p in projetos if p.final.is_file()]
+        projetos = [p for p in projetos if p.resultado is not None]
     if not projetos:
         tipo = 'com resultado final ' if so_com_resultado else ''
         perguntas.mostrar(f'Nenhum projeto {tipo}nesta pasta ({Path(raiz).resolve()}).')

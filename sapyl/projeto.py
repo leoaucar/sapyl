@@ -1,6 +1,10 @@
 """Pasta do projeto: criar, reabrir para retomar, e os caminhos dos seus arquivos.
 
-Um projeto `<nome>` vive em `<nome>_proj/`. As perguntas para escolher o
+Um projeto `<nome>` vive em `<nome>_proj/`. No topo ficam só o resultado
+(`<nome>_resultado_final.csv` e `.xlsx`) e os textos baixados; os arquivos do
+programa (estado, páginas, links, matérias, casas, cache, config, logs) ficam
+em `dados_internos/`. Projetos de versões até a 0.4.0, com tudo no topo,
+continuam como estão (`Projeto.internos` é a própria pasta). As perguntas para escolher o
 projeto ficam em `sapyl.interface.entrada`. As respostas dadas ao criá-lo
 (palavras, filtro, limite, downloads) ficam em `config.json`, para a
 retomada não precisar perguntar nada.
@@ -18,7 +22,10 @@ from pathlib import Path
 from typing import Any
 
 from sapyl.colunas import CAMPOS_ESTADO, ETAPA_BUSCA, ETAPA_MATERIA, ETAPA_PDF
+from sapyl.excel import caminho_xlsx, mais_recente
 from sapyl.padroes import ConfiguracaoInvalida
+
+INTERNOS = 'dados_internos'
 
 
 class Projeto:
@@ -30,18 +37,29 @@ class Projeto:
         self.data = data
         self.pasta = self.raiz / f'{nome}_proj'
         self.sufixo = f'_ATUALIZADO_{data}' if data else ''
+        self.internos = self.pasta if self._formato_antigo() else self.pasta / INTERNOS
+
+    def _formato_antigo(self) -> bool:
+        """Pasta que já existe, sem `dados_internos/`, com arquivos do programa no topo."""
+        if not self.pasta.is_dir() or (self.pasta / INTERNOS).is_dir():
+            return False
+        if any((self.pasta / n).exists() for n in ('config.json', 'cache.json', 'logs')):
+            return True
+        return (self.pasta / 'casas_resultado.csv').exists() or any(
+            self.pasta.glob(f'{self.nome}_*.csv')
+        )
 
     def criar(self) -> None:
         """Cria a pasta do projeto (só quando a pessoa confirma o projeto novo)."""
-        self.pasta.mkdir(parents=True, exist_ok=True)
+        self.internos.mkdir(parents=True, exist_ok=True)
 
     def _arquivo(self, base: str, sufixo: bool = True) -> Path:
-        return self.pasta / f'{self.nome}_{base}{self.sufixo if sufixo else ""}.csv'
+        return self.internos / f'{self.nome}_{base}{self.sufixo if sufixo else ""}.csv'
 
     @property
     def casas(self) -> Path:
         """Tabela de casas do projeto."""
-        return self.pasta / 'casas_resultado.csv'
+        return self.internos / 'casas_resultado.csv'
 
     @property
     def cru(self) -> Path:
@@ -70,18 +88,33 @@ class Projeto:
 
     @property
     def final(self) -> Path:
-        """Resultado final."""
-        return self._arquivo('resultado_final')
+        """Resultado final (CSV), no topo da pasta do projeto."""
+        return self.pasta / f'{self.nome}_resultado_final{self.sufixo}.csv'
+
+    @property
+    def final_xlsx(self) -> Path:
+        """Resultado final em `.xlsx` (o que a pessoa abre)."""
+        return caminho_xlsx(self.final)
+
+    @property
+    def resultado(self) -> Path | None:
+        """O mais novo entre o resultado `.csv` e o `.xlsx` (edições no Excel valem)."""
+        return mais_recente(self.final)
+
+    @property
+    def logs(self) -> Path:
+        """Pasta dos logs das execuções."""
+        return self.internos / 'logs'
 
     @property
     def cache(self) -> Path:
         """Fontes das casas e nomes consultados (para a retomada não perguntar de novo)."""
-        return self.pasta / 'cache.json'
+        return self.internos / 'cache.json'
 
     @property
     def config(self) -> Path:
         """Respostas dadas ao criar o projeto."""
-        return self.pasta / 'config.json'
+        return self.internos / 'config.json'
 
     @property
     def downloads(self) -> Path:
@@ -102,6 +135,7 @@ def projetos_existentes(raiz: str | Path) -> list[str]:
 
 def salvar_config(projeto: Projeto, config: dict[str, Any]) -> None:
     """Grava as respostas do projeto em config.json."""
+    projeto.config.parent.mkdir(parents=True, exist_ok=True)
     projeto.config.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding='utf-8')
 
 
@@ -163,7 +197,7 @@ class Situacao:
 def _datas_dos_logs(projeto: Projeto, so_execucoes: bool = False) -> list[datetime]:
     padrao = _LOG_DE_EXECUCAO if so_execucoes else _LOG_COM_DATA
     datas = []
-    for log in (projeto.pasta / 'logs').glob(f'{projeto.nome}_*.log'):
+    for log in projeto.logs.glob(f'{projeto.nome}_*.log'):
         achado = padrao.search(log.name)
         if achado:
             datas.append(datetime.strptime(achado.group(1), '%Y-%m-%d_%H%M%S'))
@@ -203,7 +237,8 @@ def criado_em(projeto: Projeto) -> datetime | None:
 
 def atualizado_em(projeto: Projeto) -> datetime | None:
     """A última mudança em qualquer arquivo do projeto (resultados, estado, logs, config)."""
-    arquivos = [*projeto.pasta.glob('*'), *(projeto.pasta / 'logs').glob('*')]
+    pastas = {projeto.pasta, projeto.internos, projeto.logs}
+    arquivos = [a for p in pastas for a in p.glob('*')]
     datas = [a.stat().st_mtime for a in arquivos if a.is_file()]
     return datetime.fromtimestamp(max(datas)) if datas else None
 

@@ -42,8 +42,8 @@ def _projeto(tmp_path, nome='p'):
 
 
 def _log(projeto, quando, modo='novo'):
-    pasta = projeto.pasta / 'logs'
-    pasta.mkdir(exist_ok=True)
+    pasta = projeto.logs
+    pasta.mkdir(parents=True, exist_ok=True)
     caminho = pasta / f'{projeto.nome}_{quando}_{modo}.log'
     caminho.write_text('x')
     return caminho
@@ -160,3 +160,65 @@ def test_atualizado_conta_qualquer_arquivo_e_os_logs(tmp_path):
     log = _log(projeto, '2026-10-21_100000', 'autoria')
     _datar(log, '2026-10-22_110000')
     assert gp.atualizado_em(projeto) == datetime(2026, 10, 22, 11, 0)
+
+
+# ---- pasta do projeto: dados_internos/ e formato antigo (FR-19, FR-20) ----
+
+
+def test_projeto_novo_guarda_os_internos_em_dados_internos(tmp_path):
+    projeto = gp.Projeto(tmp_path, 'p')
+    projeto.criar()
+    internos = tmp_path / 'p_proj' / 'dados_internos'
+    assert projeto.internos == internos and internos.is_dir()
+    for caminho in (
+        projeto.estado,
+        projeto.materias,
+        projeto.links,
+        projeto.paginas,
+        projeto.casas,
+        projeto.cache,
+        projeto.config,
+        projeto.logs,
+    ):
+        assert caminho.parent == internos
+    assert projeto.final == tmp_path / 'p_proj' / 'p_resultado_final.csv'
+    assert projeto.final_xlsx == tmp_path / 'p_proj' / 'p_resultado_final.xlsx'
+    assert projeto.downloads == tmp_path / 'p_proj' / 'downloads'
+    atualizacao = gp.Projeto(tmp_path, 'p', data='05_12_2026')
+    assert atualizacao.final.parent == projeto.pasta
+    assert atualizacao.estado.parent == internos
+
+
+def test_projeto_antigo_fica_como_esta(tmp_path):
+    pasta = tmp_path / 'v_proj'
+    pasta.mkdir()
+    (pasta / 'v_estado.csv').write_text(CABECALHO, encoding='utf-8')
+    projeto = gp.Projeto(tmp_path, 'v')
+    assert projeto.internos == pasta
+    assert projeto.estado == pasta / 'v_estado.csv'
+    assert projeto.logs == pasta / 'logs'
+    projeto.criar()
+    assert not (pasta / 'dados_internos').exists()
+    for marca in ('config.json', 'logs'):
+        outra = tmp_path / f'{marca[:3]}_proj'
+        outra.mkdir()
+        (outra / marca).mkdir() if marca == 'logs' else (outra / marca).write_text('{}')
+        assert gp.Projeto(tmp_path, marca[:3]).internos == outra
+
+
+def test_pasta_vazia_ou_com_dados_internos_e_formato_novo(tmp_path):
+    (tmp_path / 'a_proj').mkdir()
+    assert gp.Projeto(tmp_path, 'a').internos.name == 'dados_internos'
+    (tmp_path / 'b_proj' / 'dados_internos').mkdir(parents=True)
+    (tmp_path / 'b_proj' / 'b_resultado_final.csv').write_text('x')
+    assert gp.Projeto(tmp_path, 'b').internos.name == 'dados_internos'
+
+
+def test_resultado_e_o_mais_recente_entre_csv_e_xlsx(tmp_path):
+    projeto = _projeto(tmp_path)
+    assert projeto.resultado is None
+    projeto.final.write_text('a\n1\n', encoding='utf-8')
+    projeto.final_xlsx.write_bytes(b'x')
+    _datar(projeto.final, '2026-10-20_100000')
+    _datar(projeto.final_xlsx, '2026-10-21_100000')
+    assert projeto.resultado == projeto.final_xlsx

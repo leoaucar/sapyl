@@ -35,7 +35,7 @@ Rules for every task (same as earlier specs):
   - Tests: `test_pasta.py` (resolution order, old layout, saved/broken/missing
     preference, Documents folder per OS, preparing idempotent, template
     sheets, `abrir` per OS and failure).
-- [ ] **T04 Project folder** (FR-19 to FR-21; plan §6)
+- [x] **T04 Project folder** (FR-19 to FR-21; plan §6)
   - `Projeto.internos`, old-layout detection, `logs`, `final_xlsx`,
     `resultado`; `registro.configurar(projeto.internos, …)`; situacao and
     dates; authors' internal files.

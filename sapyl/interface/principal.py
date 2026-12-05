@@ -668,7 +668,7 @@ def executar_atualizacao(
         if base is None:
             return None
         paralelo = ler_paralelo(base)
-        tabela = ler_final(base.final)
+        tabela = ler_final(base.resultado or base.final)
         projeto = gp.Projeto(raiz, base.nome, data=hoje)
         r: dict[str, Any] = {'relevantes': False, 'downloads': False}
 
@@ -717,7 +717,7 @@ def executar_atualizacao(
         return None
     inicio = preparar_cliente(cliente, paralelo)
     registro.configurar(
-        projeto.pasta, projeto.nome, 'atualizacao', terminal=contexto.tela.terminal()
+        projeto.internos, projeto.nome, 'atualizacao', terminal=contexto.tela.terminal()
     )
     log.info('\nAtualizando o projeto %s a partir de %s', projeto.nome, base.final.name)
     extras = colunas_extras(tabela)
@@ -829,7 +829,7 @@ def executar_autoria(
     inicio = preparar_cliente(cliente, paralelo)
     if projeto is not None:
         registro.configurar(
-            projeto.pasta, projeto.nome, 'autoria', terminal=contexto.tela.terminal()
+            projeto.internos, projeto.nome, 'autoria', terminal=contexto.tela.terminal()
         )
         casas = cl.ler_tabela_casas(projeto.casas) if projeto.casas.exists() else None
         finais = cl.enderecos_finais(casas) if casas is not None else {}
@@ -844,7 +844,8 @@ def executar_autoria(
         mapear = mapeador(
             cliente, paralelo, andamento.progresso, ao_terminar=andamento.resumo_da_casa
         )
-        saida, contagens = autoria.processar(planilha, cliente, fontes, mapear)
+        internos = projeto.internos if projeto is not None else None
+        saida, contagens = autoria.processar(planilha, cliente, fontes, mapear, internos)
     return registro.resumo_autoria(
         contagens,
         saida,
@@ -913,7 +914,7 @@ def fluxo_novo(
     projeto.criar()
     contexto.nome = projeto.nome
     registro.configurar(
-        projeto.pasta,
+        projeto.internos,
         projeto.nome,
         'novo' if novo else 'retomada',
         terminal=contexto.tela.terminal(),
@@ -981,7 +982,9 @@ def fluxo_retomar(
         return None
     if not projeto.config.exists():
         gp.salvar_config(projeto, config)
-    registro.configurar(projeto.pasta, projeto.nome, 'retomada', terminal=contexto.tela.terminal())
+    registro.configurar(
+        projeto.internos, projeto.nome, 'retomada', terminal=contexto.tela.terminal()
+    )
     log.info('\nRetomando o projeto %s', projeto.nome)
     avisar_palavras_mudadas(raiz, config['palavras'])
     return _executar_e_resumir(projeto, config, cliente, raiz, contexto)
