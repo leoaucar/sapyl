@@ -28,7 +28,7 @@ Rules for every task (same as earlier specs):
     tag/version check; `.devN` for TestPyPI; twine check; uv install check).
   - Action majors checked on their repositories.
   - Tests: `test_instalacao.py` text checks on the workflow.
-- [ ] **T03 CI job with the documented install** (FR-7, FR-8; plan §5)
+- [x] **T03 CI job with the documented install** (FR-7, FR-8; plan §5)
   - `tests.yml` job `instalacao-uv` on Ubuntu, Windows, macOS with the
     official uv scripts and `uv tool install --python 3.12 <wheel>`.
   - `test_documentacao_instalacao.py` with the command constants (checks

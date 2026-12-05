@@ -45,3 +45,52 @@ jobs:
           /tmp/limpo/bin/sapyl --version
           /tmp/limpo/bin/python -m sapyl --version
           /tmp/limpo/bin/python -c "from sapyl.casas import importar_casas; from sapyl.dados import planilha_casas, exemplos; print(len(importar_casas(planilha_casas())), 'casas'); assert len(exemplos()) == 2"
+
+  # A instalação do README, com os mesmos comandos, nos três sistemas (FR-8).
+  # Instala a wheel desta versão do código em vez de baixar do PyPI.
+  instalacao-uv:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instalar o uv (Windows, como no README)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+      - name: Instalar o uv (macOS e Linux, como no README)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      # O que "fechar e abrir o terminal" faz para quem usa: a pasta do uv no PATH
+      - name: Pasta do uv no PATH
+        shell: bash
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Construir a wheel
+        shell: bash
+        run: |
+          command -v uv
+          uv --version
+          uv build --wheel
+      - name: Instalar o SAPyL como no README (a wheel no lugar de "sapyl")
+        shell: bash
+        run: uv tool install --python 3.12 dist/*.whl
+      - name: Conferir o comando sapyl (fora da pasta do código)
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          VERSAO="$(sed -n "s/^__version__ = '\(.*\)'$/\1/p" "$GITHUB_WORKSPACE/sapyl/__init__.py")"
+          test "$(sapyl --version | tr -d '\r')" = "sapyl ${VERSAO}"
+          AMBIENTE="$(uv tool dir)/sapyl"
+          if command -v cygpath > /dev/null; then AMBIENTE="$(cygpath -u "$AMBIENTE")"; fi
+          PY="$AMBIENTE/bin/python"
+          if [ ! -x "$PY" ]; then PY="$AMBIENTE/Scripts/python.exe"; fi
+          "$PY" -m sapyl --version
+          "$PY" -c "import sys; assert sys.version_info[:2] == (3, 12), sys.version"
+          "$PY" -c "from sapyl.casas import importar_casas; from sapyl.dados import planilha_casas, exemplos; print(len(importar_casas(planilha_casas())), 'casas'); assert len(exemplos()) == 2"
+          # O aviso de versão nova reconhece a instalação pelo uv por este arquivo
+          "$PY" -c "import pathlib, sys; assert pathlib.Path(sys.prefix, 'uv-receipt.toml').is_file(), sys.prefix"
