@@ -22,7 +22,7 @@ Rules for every task (same as earlier specs):
   - README: links to repository files made absolute.
   - Tests: `test_pacote.py`. Local check: `uv build` in the scratchpad,
     sdist without `tests/`, `uvx twine check --strict` clean.
-- [ ] **T02 Publishing workflow** (FR-4 to FR-6; plan §4)
+- [x] **T02 Publishing workflow** (FR-4 to FR-6; plan §4)
   - `.github/workflows/publicar.yml` (build job without `id-token`; `pypi`
     job only on `release`; `testpypi` job only on `workflow_dispatch`;
     tag/version check; `.devN` for TestPyPI; twine check; uv install check).
