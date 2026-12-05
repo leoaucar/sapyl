@@ -183,33 +183,46 @@ def _arquivo_de_preferencias(ambiente: Mapping[str, str] = os.environ) -> Path:
     return pasta_de_configuracao(ambiente) / ARQUIVO_PREFERENCIAS
 
 
-def ler_preferencia(ambiente: Mapping[str, str] = os.environ) -> Path | None:
-    """A pasta de trabalho guardada, ou None (sem arquivo, ou arquivo estragado)."""
+def ler_configuracoes(ambiente: Mapping[str, str] = os.environ) -> dict[str, Any]:
+    """O conteúdo das configurações da pessoa ({} sem arquivo, ou com arquivo estragado)."""
     arquivo = _arquivo_de_preferencias(ambiente)
     try:
-        valor = json.loads(arquivo.read_text(encoding='utf-8')).get(CHAVE_PASTA)
+        lido = json.loads(arquivo.read_text(encoding='utf-8'))
     except FileNotFoundError:
-        return None
-    except (OSError, ValueError, AttributeError) as erro:
+        return {}
+    except (OSError, ValueError) as erro:
         log.debug('Configurações ilegíveis em %s: %s', arquivo, erro)
-        return None
+        return {}
+    if not isinstance(lido, dict):
+        log.debug('Configurações ilegíveis em %s: não é um objeto JSON', arquivo)
+        return {}
+    return lido
+
+
+def gravar_json(arquivo: Path, conteudo: Any) -> None:
+    """Grava `conteudo` como JSON em `arquivo` de uma vez (arquivo temporário + troca)."""
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    temporario = arquivo.with_name(arquivo.name + '.tmp')
+    temporario.write_text(json.dumps(conteudo, ensure_ascii=False, indent=2), encoding='utf-8')
+    os.replace(temporario, arquivo)
+
+
+def gravar_configuracao(chave: str, valor: Any, ambiente: Mapping[str, str] = os.environ) -> None:
+    """Muda uma configuração da pessoa e mantém as outras (gravação atômica)."""
+    conteudo = ler_configuracoes(ambiente)
+    conteudo[chave] = valor
+    gravar_json(_arquivo_de_preferencias(ambiente), conteudo)
+
+
+def ler_preferencia(ambiente: Mapping[str, str] = os.environ) -> Path | None:
+    """A pasta de trabalho guardada, ou None (sem arquivo, ou arquivo estragado)."""
+    valor = ler_configuracoes(ambiente).get(CHAVE_PASTA)
     return Path(valor) if isinstance(valor, str) and valor else None
 
 
 def salvar_preferencia(raiz: str | Path, ambiente: Mapping[str, str] = os.environ) -> None:
     """Guarda a pasta de trabalho nas configurações da pessoa (gravação atômica)."""
-    arquivo = _arquivo_de_preferencias(ambiente)
-    arquivo.parent.mkdir(parents=True, exist_ok=True)
-    conteudo: dict[str, Any] = {}
-    try:
-        lido = json.loads(arquivo.read_text(encoding='utf-8'))
-        conteudo = lido if isinstance(lido, dict) else {}
-    except (OSError, ValueError):
-        pass
-    conteudo[CHAVE_PASTA] = str(Path(raiz).expanduser().absolute())
-    temporario = arquivo.with_name(arquivo.name + '.tmp')
-    temporario.write_text(json.dumps(conteudo, ensure_ascii=False, indent=2), encoding='utf-8')
-    os.replace(temporario, arquivo)
+    gravar_configuracao(CHAVE_PASTA, str(Path(raiz).expanduser().absolute()), ambiente)
 
 
 # --- Pasta padrão --------------------------------------------------------------

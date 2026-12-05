@@ -35,7 +35,7 @@
         <h1>SAPyL</h1>
         <p class="subtitulo">Raspador do Sistema de Apoio Legislativo</p>
         <p class="chamada">Acompanhe, num só lugar, o que está tramitando nas centenas de câmaras
-          e assembleias brasileiras que usam o SAPL.</p>
+          e assembleias brasileiras que usam o SAPL. Instala com dois comandos.</p>
         <div class="acoes">
           <a class="botao botao--principal" href="https://github.com/leoaucar/sapyl">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z"/></svg>
@@ -255,16 +255,13 @@
     <section class="secao" id="instalar" aria-labelledby="titulo-instalar">
       <h2 id="titulo-instalar">Instalar</h2>
       <p>O SAPyL roda pelo <strong>terminal</strong> (a tela de comandos do computador). Não é
-        preciso saber programar: copie os comandos, um de cada vez, e aperte <kbd>Enter</kbd>.
-        A instalação é feita uma vez só.</p>
+        preciso saber programar nem instalar o Python: são <strong>dois comandos</strong>,
+        copiados uma vez só. Copie cada um, cole no terminal e aperte <kbd>Enter</kbd>.</p>
       <ol class="dicas">
-        <li>Instale o <a href="https://www.python.org/downloads/">Python 3.10 ou mais novo</a>
-          (no Windows, marque <em>“Add python.exe to PATH”</em> na primeira tela) e o
-          <a href="https://git-scm.com/downloads">git</a>. No Ubuntu e no Debian, instale também
-          <code>python3-venv</code>.</li>
         <li>Abra o terminal: no Windows, o <strong>PowerShell</strong> (menu Iniciar); no macOS,
           o app <strong>Terminal</strong>; no Linux, o <strong>Terminal</strong>.</li>
-        <li>Copie os comandos do seu sistema:</li>
+        <li>Instale o <strong>uv</strong>, o instalador que baixa sozinho o Python e o SAPyL
+          (o comando do seu sistema):</li>
       </ol>
 
       <div class="abas" data-abas>
@@ -273,34 +270,31 @@
           <button type="button" role="tab" id="aba-windows" aria-controls="painel-windows" aria-selected="false" tabindex="-1">Windows</button>
         </div>
         <div class="abas__painel" role="tabpanel" id="painel-unix" aria-labelledby="aba-unix">
-          <h3 class="abas__titulo">Linux e macOS</h3>
-          <pre><code>git clone https://github.com/leoaucar/sapyl.git
-cd sapyl
-python3 -m venv .venv
-source .venv/bin/activate
-pip install .</code></pre>
-          <p>Baixa o código, entra na pasta, cria o ambiente do programa (<code>.venv</code>),
-            ativa esse ambiente e instala o SAPyL dentro dele.</p>
+          <h3 class="abas__titulo">Linux e macOS (Terminal)</h3>
+          <pre><code>curl -LsSf https://astral.sh/uv/install.sh | sh</code></pre>
         </div>
         <div class="abas__painel" role="tabpanel" id="painel-windows" aria-labelledby="aba-windows">
           <h3 class="abas__titulo">Windows (PowerShell)</h3>
-          <pre><code>git clone https://github.com/leoaucar/sapyl.git
-cd sapyl
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install .</code></pre>
-          <p>Se aparecer <em>“a execução de scripts foi desabilitada neste sistema”</em>, rode uma
-            vez <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, responda
-            <kbd>S</kbd> e ative de novo.</p>
+          <pre><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code></pre>
         </div>
       </div>
-      <p>Pronto. O <strong>ambiente</strong> (<code>.venv</code>) é a pasta onde ficam o programa
-        e as bibliotecas dele. Ele foi criado uma vez só, mas precisa ser
-        <strong>ativado toda vez</strong> que você abrir um terminal novo (veja abaixo). O
-        <code>git clone</code> cria a pasta <code>sapyl</code> dentro da pasta em que o terminal
-        está. Para atualizar: <code>git pull</code> e <code>pip install .</code> de novo, na
-        pasta do SAPyL. Os seus projetos ficam em outra pasta (a pasta de trabalho, abaixo) e
-        não se perdem.</p>
+
+      <ol class="dicas" start="3">
+        <li><strong>Feche o terminal e abra de novo</strong>, para ele encontrar o uv.</li>
+        <li>Instale o SAPyL (o mesmo comando em todos os sistemas):</li>
+      </ol>
+      <pre><code>uv tool install --python 3.12 sapyl</code></pre>
+      <p>Pronto: em qualquer terminal novo, digite <code>sapyl</code> e aperte
+        <kbd>Enter</kbd>. Se aparecer <em>“command not found”</em> ou <em>“o termo 'sapyl' não é
+        reconhecido”</em>, feche o terminal e abra de novo; se continuar, rode
+        <code>uv tool update-shell</code> e abra o terminal outra vez.</p>
+      <p><strong>Atualizar:</strong> quando sai uma versão nova, o SAPyL avisa no menu. Saia do
+        programa e rode <code>uv tool upgrade sapyl</code>. Os seus projetos ficam na pasta de
+        trabalho e não se perdem. <strong>Desinstalar:</strong>
+        <code>uv tool uninstall sapyl</code> (a pasta de trabalho fica).</p>
+      <p>Quer o código-fonte ou vai mexer no programa? Veja
+        <a href="https://github.com/leoaucar/sapyl#instalar-pelo-código-para-quem-desenvolve">Instalar
+        pelo código</a> no README (também explica como passar da instalação antiga para o uv).</p>
     </section>
 
     <section class="secao" id="usar" aria-labelledby="titulo-usar">
@@ -309,13 +303,9 @@ pip install .</code></pre>
       <ol class="passos">
         <li>
           <h3>Rode o programa</h3>
-          <p>Toda vez que for usar: abra o terminal, ative o ambiente e rode
-            <code>sapyl</code> (em qualquer pasta).</p>
-          <pre><code>source ~/sapyl/.venv/bin/activate          # Linux e macOS
-&amp; $HOME\sapyl\.venv\Scripts\Activate.ps1    # Windows (PowerShell)
-sapyl</code></pre>
-          <p>Se aparecer <em>“command not found”</em> ou <em>“o termo 'sapyl' não é
-            reconhecido”</em>, o ambiente não está ativado.</p>
+          <p>Toda vez que for usar: abra o terminal e rode <code>sapyl</code> (em qualquer
+            pasta).</p>
+          <pre><code>sapyl</code></pre>
           <p>No primeiro uso, o SAPyL sugere uma <strong>pasta de trabalho</strong>,
             <code>Documentos/SAPyL</code>, onde ficam a planilha de palavras-chave e os seus
             projetos. Dá para escolher outra e trocar depois pelo menu.</p>

@@ -35,6 +35,15 @@ Interromper e retomar
   Ctrl+C para tudo em poucos segundos. Para continuar, rode o sapyl de novo e
   escolha "Retomar um projeto".
 
+Atualizar o SAPyL
+  Quando sai uma versão nova, o programa avisa embaixo da pasta de trabalho
+  (no máximo uma consulta por dia ao PyPI). Para atualizar, saia do programa e
+  rode no terminal:
+    uv tool upgrade sapyl
+  Quem instalou pelo código: veja "Atualizar o SAPyL" no README. Para não
+  receber o aviso, escolha "Desligar o aviso de versão nova" logo abaixo desta
+  ajuda (nos menus com as setas) ou defina a variável SAPYL_SEM_AVISO=1.
+
 Mais informações
   README:  https://github.com/leoaucar/sapyl#readme
   Página:  https://leoaucar.github.io/sapyl/

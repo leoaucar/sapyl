@@ -6,6 +6,7 @@ import logging
 
 import pytest
 
+from sapyl import __version__
 from sapyl.cliente_http import ClienteSAPL
 from sapyl.estado import Estado
 from sapyl.interface import principal as programa
@@ -206,9 +207,11 @@ def test_boas_vindas_e_resumo_com_o_nome_sapyl(projeto_tmp, cliente, sessao, sap
     with caplog.at_level(logging.INFO, logger='sapyl'):
         assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.5.0)')
+    assert saida.startswith(
+        f'SAPyL: Raspador do Sistema de Apoio Legislativo (versão {__version__})'
+    )
     resumo = [r.getMessage() for r in caplog.records if 'Resumo' in r.getMessage()][-1]
-    assert '===== Resumo (SAPyL 0.5.0) =====' in resumo
+    assert f'===== Resumo (SAPyL {__version__}) =====' in resumo
 
 
 # --- Palavras mudadas na retomada (FR-23) -----------------------------------
@@ -681,6 +684,142 @@ def test_modo_menus_painel_e_resumo_num_quadro(projeto_tmp, cliente, sessao, sap
     assert '✓ sapl.a.ac.leg.br: 2 buscas, 4 matérias (2 com erro), 2 PDFs' in texto
     assert '╭' in texto and 'Resumo (SAPyL' in texto
     assert 'Matéria 1 de' not in texto
+
+
+# --- Aviso de versão nova (FR-9 a FR-14) -------------------------------------
+
+
+class _VerificacaoFalsa:
+    criadas = []
+
+    def __init__(self, texto=None):
+        self.texto = texto
+        self.prazos = []
+        _VerificacaoFalsa.criadas.append(self)
+
+    def resultado(self, ate):
+        self.prazos.append(ate)
+        return self.texto
+
+
+def _menus(monkeypatch, *respostas):
+    import io
+
+    from rich.console import Console
+
+    console = Console(record=True, width=200, file=io.StringIO(), force_terminal=True)
+    ler = roteiro(*respostas)
+    menus = _MenusComRoteiro(ler, console)
+    monkeypatch.setattr(programa, 'criar_perguntas', lambda entrada: menus)
+    return ler, console
+
+
+@pytest.fixture
+def verificacoes(monkeypatch):
+    _VerificacaoFalsa.criadas = []
+    return _VerificacaoFalsa.criadas
+
+
+def test_perguntas_numeradas_nunca_verificam_a_versao(projeto_tmp, cliente, monkeypatch):
+    def proibida(*args, **kwargs):
+        raise AssertionError('não devia consultar a versão nas perguntas numeradas')
+
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', proibida)
+    assert programa.main(roteiro('6', '7'), cliente, projeto_tmp) == 0
+
+
+def test_menus_mostram_o_aviso_embaixo_da_pasta(projeto_tmp, cliente, monkeypatch, verificacoes):
+    import time
+
+    aviso = 'Há uma versão nova do SAPyL: 9.0.0 (você tem a 0.5.0). Para atualizar, ...'
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', lambda: _VerificacaoFalsa(aviso))
+    ler, console = _menus(monkeypatch, '7')
+    antes = time.monotonic()
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    depois = time.monotonic()
+    linhas = console.export_text().splitlines()
+    pasta = next(i for i, linha in enumerate(linhas) if linha.startswith('Pasta de trabalho:'))
+    assert linhas[pasta + 1] == aviso
+    # espera no máximo até 2 s depois do início do programa
+    (prazo,) = verificacoes[0].prazos
+    assert antes + 2 <= prazo <= depois + 2
+
+
+def test_menus_sem_versao_nova_nao_mostram_nada(projeto_tmp, cliente, monkeypatch, verificacoes):
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', lambda: _VerificacaoFalsa(None))
+    ler, console = _menus(monkeypatch, '7')
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    assert len(verificacoes) == 1
+    assert 'versão nova' not in console.export_text()
+
+
+def test_falha_ao_comecar_a_verificacao_nao_atrapalha(projeto_tmp, cliente, monkeypatch):
+    def quebrada():
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', quebrada)
+    ler, console = _menus(monkeypatch, '7')
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    assert 'Pasta de trabalho:' in console.export_text()
+
+
+def test_ajuda_nos_menus_desliga_e_liga_o_aviso(projeto_tmp, cliente, monkeypatch, verificacoes):
+    from sapyl import pasta, versao_nova
+
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', lambda: _VerificacaoFalsa())
+    pasta.salvar_preferencia(projeto_tmp)
+    # Ajuda → 1 Desligar; Ajuda → 1 Ligar; Ajuda → 2 Voltar; Sair
+    ler, console = _menus(monkeypatch, '6', '1', '6', '1', '6', '2', '7')
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    texto = console.export_text()
+    assert f'Versão instalada: {programa.__version__} · Aviso de versão nova: ligado' in texto
+    assert 'Aviso de versão nova: desligado' in texto
+    assert 'Pronto: o aviso de versão nova está desligado' in texto
+    assert 'Pronto: o aviso de versão nova está ligado' in texto
+    escolhas = [p for p in ler.perguntas if p.startswith('O que fazer?')]
+    assert '1- Desligar o aviso de versão nova' in escolhas[0]
+    assert '1- Ligar o aviso de versão nova' in escolhas[1]
+    assert '1- Desligar o aviso de versão nova' in escolhas[2]
+    assert versao_nova.aviso_ligado()
+    assert pasta.ler_configuracoes() == {
+        'pasta_de_trabalho': str(projeto_tmp),
+        'avisar_versao_nova': True,
+    }
+
+
+def test_ajuda_nos_menus_desligar_grava_a_configuracao(projeto_tmp, cliente, monkeypatch):
+    from sapyl import pasta, versao_nova
+
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', lambda: _VerificacaoFalsa())
+    pasta.salvar_preferencia(projeto_tmp)
+    ler, console = _menus(monkeypatch, '6', '1', '7')
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    assert not versao_nova.aviso_ligado()
+    assert pasta.ler_configuracoes()['pasta_de_trabalho'] == str(projeto_tmp)
+
+
+def test_ajuda_nos_menus_com_a_variavel_explica_e_nao_oferece(
+    projeto_tmp, cliente, monkeypatch, verificacoes
+):
+    monkeypatch.setenv('SAPYL_SEM_AVISO', '1')
+    monkeypatch.setattr(programa.versao_nova, 'Verificacao', lambda: _VerificacaoFalsa())
+    ler, console = _menus(monkeypatch, '6', '1', '7')  # 1 = ← Voltar, a única opção
+    assert programa.main(input, cliente, projeto_tmp) == 0
+    texto = console.export_text()
+    assert 'Aviso de versão nova: desligado' in texto
+    assert 'desligado pela variável de ambiente SAPYL_SEM_AVISO' in texto
+    (escolha,) = [p for p in ler.perguntas if p.startswith('O que fazer?')]
+    assert 'aviso de versão nova' not in escolha
+
+
+def test_ajuda_numerada_nao_muda_e_tem_o_paragrafo_de_atualizar(projeto_tmp, cliente, capsys):
+    ler = roteiro('6', '7')
+    assert programa.main(ler, cliente, projeto_tmp) == 0
+    saida = capsys.readouterr().out
+    assert 'Atualizar o SAPyL' in saida and 'uv tool upgrade sapyl' in saida
+    assert 'SAPYL_SEM_AVISO=1' in saida
+    assert 'Versão instalada' not in saida
+    assert not any(p.startswith('O que fazer?') for p in ler.perguntas)
 
 
 # --- Oferta da autoria, próximos passos e erros (FR-17, FR-21, FR-21a, FR-22) --

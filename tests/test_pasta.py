@@ -70,6 +70,29 @@ def test_pasta_guardada_que_sumiu_e_arquivo_estragado(tmp_path):
     assert json.loads(arquivo.read_text())['pasta_de_trabalho'] == str(tmp_path)
 
 
+def test_configuracoes_gravar_uma_chave_mantem_as_outras(tmp_path):
+    amb = _ambiente(tmp_path)
+    assert pt.ler_configuracoes(amb) == {}
+    pt.salvar_preferencia(tmp_path, amb)
+    pt.gravar_configuracao('avisar_versao_nova', False, amb)
+    assert pt.ler_configuracoes(amb) == {
+        'pasta_de_trabalho': str(tmp_path),
+        'avisar_versao_nova': False,
+    }
+    pt.salvar_preferencia(tmp_path / 'outra', amb)
+    assert pt.ler_configuracoes(amb)['avisar_versao_nova'] is False
+    arquivo = Path(amb['SAPYL_CONFIG']) / 'config.json'
+    assert not arquivo.with_name('config.json.tmp').exists()
+
+
+def test_gravar_json_cria_a_pasta_e_troca_o_arquivo_de_uma_vez(tmp_path):
+    arquivo = tmp_path / 'nova' / 'x.json'
+    pt.gravar_json(arquivo, {'a': 'ç'})
+    pt.gravar_json(arquivo, {'b': 1})
+    assert json.loads(arquivo.read_text(encoding='utf-8')) == {'b': 1}
+    assert [p.name for p in arquivo.parent.iterdir()] == ['x.json']
+
+
 def test_pasta_de_configuracao_por_sistema(tmp_path):
     casa = tmp_path
     assert pt.pasta_de_configuracao({}, 'linux', casa) == casa / '.config' / 'sapyl'

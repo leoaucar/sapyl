@@ -19,7 +19,7 @@ publicações, cite assim:
 > Sistema de Apoio Legislativo*. 2023–2026. Software livre (AGPL-3.0).
 
 Versões anteriores a 0.2 se chamavam *sapl_scrap*. Veja também
-[AUTHORS.md](AUTHORS.md).
+[AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 ## Para que serve
 
@@ -62,7 +62,7 @@ Uma execução completa é demorada justamente por respeitar os limites: uma
 casa com 1 000 matérias leva cerca de 30 minutos, e as casas que ficam no
 mesmo servidor dividem o limite dele (veja
 [Várias casas ao mesmo tempo](#várias-casas-ao-mesmo-tempo)). Veja
-estimativas e próximos passos no [ROADMAP](ROADMAP.md).
+estimativas e próximos passos no [ROADMAP](https://github.com/leoaucar/sapyl/blob/main/ROADMAP.md).
 
 ## Origem e créditos
 
@@ -77,14 +77,93 @@ com apoio do Fundo Malala.
 - **Realização:** Ação Educativa
 - **Apoio:** Fundo Malala
 - **Desenvolvimento:** Leonardo Aucar, Renata Aquino e Fernanda Moura (veja
-  [AUTHORS.md](AUTHORS.md))
+  [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md))
 
 ## Instalação (uma vez só)
 
 Hoje o SAPyL roda pelo **terminal** (a tela de comandos do computador). Não é
 preciso saber programar: basta copiar os comandos abaixo, um de cada vez, e
 apertar `Enter`. Uma versão para baixar e abrir com dois cliques está no
-[ROADMAP](ROADMAP.md).
+[ROADMAP](https://github.com/leoaucar/sapyl/blob/main/ROADMAP.md).
+
+A instalação usa o **uv**, um instalador de programas em Python: ele baixa
+sozinho o Python e o SAPyL. Não é preciso instalar o Python nem o git, nem
+criar ou ativar um ambiente.
+
+**1. Abra o terminal**
+
+- **Windows:** abra o menu Iniciar e procure **PowerShell**.
+- **macOS:** abra o aplicativo **Terminal** (em Aplicativos → Utilitários).
+- **Linux:** abra o **Terminal** (no Ubuntu, `Ctrl+Alt+T`).
+
+**2. Instale o uv** (uma vez só no computador)
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+macOS e Linux (Terminal):
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**3. Feche o terminal e abra de novo**, para ele encontrar o uv.
+
+**4. Instale o SAPyL** (o mesmo comando em todos os sistemas):
+
+```bash
+uv tool install --python 3.12 sapyl
+```
+
+O uv baixa o Python 3.12 se o computador não tiver e instala o SAPyL num
+lugar só dele. Pronto: em qualquer terminal novo, digite `sapyl` e aperte
+`Enter` (veja [Como usar](#como-usar)). Para conferir a instalação:
+`sapyl --version`.
+
+Se aparecer **`sapyl: command not found`** (Windows: *"O termo 'sapyl' não é
+reconhecido"*), feche o terminal e abra de novo. Se continuar, rode
+`uv tool update-shell`, feche e abra o terminal outra vez.
+
+### Atualizar o SAPyL
+
+Seus projetos e as suas palavras-chave ficam na [pasta de
+trabalho](#pasta-de-trabalho), fora do programa, e não se perdem numa
+atualização.
+
+Quando sai uma versão nova, o SAPyL avisa no menu, embaixo da linha da pasta
+de trabalho. Para atualizar, saia do programa e rode:
+
+```bash
+uv tool upgrade sapyl
+```
+
+Para saber a versão instalada: `sapyl --version`.
+
+O aviso consulta o PyPI (o site onde o SAPyL é publicado) no máximo uma vez
+por dia, em segundo plano, e não envia nada sobre você nem sobre os seus
+projetos; sem internet, não aparece nada. Para desligar: no menu, **Ajuda** →
+**Desligar o aviso de versão nova** (ou defina a variável de ambiente
+`SAPYL_SEM_AVISO=1`).
+
+Quem instalou pelo código (com `git clone`): na pasta do código, com o
+ambiente ativado, rode `git pull` e depois `pip install .`; ou passe para a
+instalação com o uv (veja abaixo).
+
+### Desinstalar
+
+```bash
+uv tool uninstall sapyl
+```
+
+A pasta de trabalho, com os seus projetos, não é apagada.
+
+### Instalar pelo código (para quem desenvolve)
+
+Este é o caminho para quem quer o código-fonte ou vai mexer nele (e era o
+único até a versão 0.5.0).
 
 **1. Instale o Python e o git**
 
@@ -97,13 +176,7 @@ apertar `Enter`. Uma versão para baixar e abrir com dois cliques está no
   comando de novo.
 - **git:** <https://git-scm.com/downloads>.
 
-**2. Abra o terminal**
-
-- **Windows:** abra o menu Iniciar e procure **PowerShell**.
-- **macOS:** abra o aplicativo **Terminal** (em Aplicativos → Utilitários).
-- **Linux:** abra o **Terminal** (no Ubuntu, `Ctrl+Alt+T`).
-
-**3. Baixe e instale o SAPyL**
+**2. Baixe e instale o SAPyL**
 
 O `git clone` baixa o código do [GitHub](https://github.com/leoaucar/sapyl)
 para a pasta **`sapyl`**, dentro da pasta em que o terminal está (ao abrir,
@@ -139,25 +212,31 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 O **ambiente virtual** (`.venv`) é uma pasta dentro de `sapyl/` onde ficam o
 programa e as bibliotecas que ele usa, sem misturar com o resto do
 computador. Ele foi criado uma vez só, mas precisa ser **ativado toda vez que
-você abrir um terminal novo** (veja [Como usar](#como-usar)). Para conferir
-a instalação: `sapyl --version`.
+você abrir um terminal novo**:
 
-### Atualizar o SAPyL
+- Linux e macOS: `source ~/sapyl/.venv/bin/activate`
+- Windows (PowerShell): `& $HOME\sapyl\.venv\Scripts\Activate.ps1`
 
-Seus projetos e as suas palavras-chave ficam na [pasta de
-trabalho](#pasta-de-trabalho), fora da pasta do código, e não se perdem numa
-atualização.
-
-Na pasta do SAPyL, com o ambiente ativado, rode `git pull` e depois
-`pip install .`.
-
-Para saber a versão instalada: `sapyl --version`.
+Com o ambiente ativado, a linha do terminal começa com **`(.venv)`**; aí
+`sapyl` funciona em qualquer pasta (para sair do ambiente: `deactivate`).
+Também dá para rodar sem ativar, pelo caminho completo:
+`~/sapyl/.venv/bin/sapyl` (Windows: `$HOME\sapyl\.venv\Scripts\sapyl.exe`).
+Para atualizar: na pasta do código, com o ambiente ativado, `git pull` e
+depois `pip install .`.
 
 > O repositório se chamava `sapl_scrap`; os endereços antigos redirecionam
 > para o novo. Quem já tem uma cópia pode atualizar o endereço com
 > `git remote set-url origin https://github.com/leoaucar/sapyl.git`. Quem já
 > usava `pip install -r requirements.txt` pode continuar: o arquivo agora só
 > instala o programa.
+
+**Passar para a instalação com o uv.** Instale o uv e o SAPyL como no começo
+desta seção. O `sapyl` novo usa a mesma pasta de trabalho (ela fica guardada
+nas configurações do SAPyL, não na pasta do código). Depois disso, não ative
+mais o ambiente antigo: com ele ativado, o `sapyl` que roda é o antigo. A
+pasta do código pode ficar ou ser apagada (`pip uninstall sapyl`, com o
+ambiente ativado, é opcional). Uma pasta antiga com `arquivos_csv/` continua
+funcionando quando o `sapyl` é aberto dentro dela.
 
 ## Pasta de trabalho
 
@@ -224,26 +303,17 @@ projetos antigos funcionam como estão.
 
 ## Como usar
 
-**Toda vez que for usar**, abra o terminal e:
+**Toda vez que for usar**, abra o terminal, digite o comando abaixo e aperte
+`Enter` (em qualquer pasta):
 
-1. **Ative o ambiente** (o caminho é o da pasta que o `git clone` criou;
-   aqui, na sua pasta pessoal):
-   - Linux e macOS: `source ~/sapyl/.venv/bin/activate`
-   - Windows (PowerShell): `& $HOME\sapyl\.venv\Scripts\Activate.ps1`
+```bash
+sapyl
+```
 
-   Com o ambiente ativado, a linha do terminal começa com **`(.venv)`**.
-2. **Rode o programa** (em qualquer pasta):
-
-   ```bash
-   sapyl
-   ```
-
-3. Quando terminar, feche o terminal (ou digite `deactivate`).
-
-Se aparecer **`sapyl: command not found`** (Windows: *"O termo 'sapyl' não é
-reconhecido"*), o ambiente não está ativado: refaça o passo 1. Também dá para
-rodar sem ativar, pelo caminho completo: `~/sapyl/.venv/bin/sapyl` (Windows:
-`$HOME\sapyl\.venv\Scripts\sapyl.exe`).
+Quando terminar, escolha **Sair** e feche o terminal. Se aparecer
+**`sapyl: command not found`**, veja o fim da
+[Instalação](#instalação-uma-vez-só). Quem instalou pelo código ativa o
+ambiente antes (veja [Instalar pelo código](#instalar-pelo-código-para-quem-desenvolve)).
 
 Os projetos e as palavras-chave ficam na [pasta de
 trabalho](#pasta-de-trabalho), não na pasta em que o terminal está.
@@ -540,7 +610,7 @@ a mesma entrada: só o que falta (ou falhou) é buscado de novo.
 ## Testes
 
 Os testes rodam sem internet, com páginas reais do SAPL salvas em
-`tests/fixtures/` (veja o [README das fixtures](tests/fixtures/README.md)).
+`tests/fixtures/` (veja o [README das fixtures](https://github.com/leoaucar/sapyl/blob/main/tests/fixtures/README.md)).
 
 ```bash
 pip install -e ".[dev]"                  # o programa em modo editável, mais pytest e ruff
@@ -550,7 +620,9 @@ ruff check . && ruff format --check .    # estilo e formatação
 ```
 
 Eles também rodam no GitHub Actions a cada push, em Python 3.10 e 3.12, junto
-com uma instalação limpa (`pip install .` e `sapyl --version`).
+com uma instalação limpa pelo `pip` e com a instalação do README pelo uv no
+Windows, no macOS e no Linux (`sapyl --version`). As versões publicadas vão
+para o [PyPI](https://pypi.org/project/sapyl/) pelo workflow `publicar.yml`.
 
 ## Estrutura do código
 
@@ -582,29 +654,30 @@ O código fica no pacote `sapyl/`. `programa.py`, na raiz, é só um atalho.
 | `sapyl/registro.py`     | Log e resumo final                                            |
 | `sapyl/autoria.py`      | Autoria e tramitação                                          |
 
-O desenvolvimento segue specs em [`specs/`](specs/) (constituição, stack e uma
-pasta por mudança). [`AGENTS.md`](AGENTS.md) resume as regras para quem (ou
+O desenvolvimento segue specs em [`specs/`](https://github.com/leoaucar/sapyl/tree/main/specs) (constituição, stack e uma
+pasta por mudança). [`AGENTS.md`](https://github.com/leoaucar/sapyl/blob/main/AGENTS.md) resume as regras para quem (ou
 qual agente de IA) for mexer no código.
 
 ## Versões
 
-O que mudou em cada versão está em [`CHANGELOG.md`](CHANGELOG.md) e nas
+O que mudou em cada versão está em [`CHANGELOG.md`](https://github.com/leoaucar/sapyl/blob/main/CHANGELOG.md) e nas
 páginas de cada versão em <https://github.com/leoaucar/sapyl/releases>.
-Para ver a versão instalada: `sapyl --version`.
+Para ver a versão instalada: `sapyl --version`. O programa avisa quando há
+uma versão nova (veja [Atualizar o SAPyL](#atualizar-o-sapyl)).
 
 ## Licença
 
 Copyright (C) 2023–2026 Leonardo Nogueira Aucar. Concepção e revisão: Renata
-Aquino e Fernanda Moura. Veja [AUTHORS.md](AUTHORS.md).
+Aquino e Fernanda Moura. Veja [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 Este programa é software livre: você pode usá-lo, estudá-lo, modificá-lo e
 redistribuí-lo nos termos da **GNU Affero General Public License, versão 3**
-(veja [LICENSE](LICENSE)). Versões modificadas, inclusive as oferecidas como
+(veja [LICENSE](https://github.com/leoaucar/sapyl/blob/main/LICENSE)). Versões modificadas, inclusive as oferecidas como
 serviço pela rede, devem continuar livres sob a mesma licença.
 
 Termo adicional (seção 7, alínea b, da AGPL-3.0): cópias e versões modificadas
 devem preservar o aviso de copyright e os créditos de autoria de
-[AUTHORS.md](AUTHORS.md).
+[AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
 
 Se você usar o programa ou os dados produzidos com ele em pesquisas ou
-publicações, pedimos que o cite como indicado em [AUTHORS.md](AUTHORS.md).
+publicações, pedimos que o cite como indicado em [AUTHORS.md](https://github.com/leoaucar/sapyl/blob/main/AUTHORS.md).
