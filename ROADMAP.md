@@ -374,6 +374,14 @@ foi para a Fase 2c. Decidir na spec o que vai para a Fase 7.
       que só estão na lista de 2023 (551) e as que só estão na do Interlegis
       (310), e decidir quais estão desatualizadas (site fora do ar, endereço
       novo, casa que saiu do SAPL)
+- [ ] **Conferir se cada casa usa o SAPL de verdade:** além de ver se o site
+      responde, fazer em cada casa uma busca bem ampla (ex.: palavras que
+      aparecem em quase toda matéria, como "projeto", "lei" ou "dispõe") e
+      olhar a data das matérias encontradas; uma casa sem matérias dos
+      últimos 3 a 5 anos está no ar, mas não alimenta o SAPL. Guardar o
+      resultado (no ar, com conteúdo recente, data da matéria mais nova) na
+      lista de casas, para avisar antes de buscar e para a página do projeto
+      (item abaixo); poucas requisições por casa, dentro do limite
 - [ ] **Testar a lista de casas** sozinha, fora de um projeto novo
 - [ ] **Lista de casas na página do projeto, com a situação de cada uma:**
       uma tabela (filtro por UF e busca pelo nome) com a casa, o município, a
