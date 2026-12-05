@@ -349,7 +349,8 @@ def sapl_fase1(falhar=True):
 
 
 # ---- respostas do menu no modo texto (opções numeradas) ----
-# Menu: 1 novo, 2 retomar, 3 atualizar, 4 autoria e tramitação, 5 ajuda, 6 sair
+# Menu: 1 novo, 2 retomar, 3 atualizar, 4 autoria e tramitação, 5 pasta de trabalho, 6 ajuda,
+# 7 sair
 
 
 def respostas_novo_projeto(

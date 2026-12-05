@@ -9,10 +9,28 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 
+from sapyl import pasta as trabalho
 from sapyl.interface.perguntas import Opcao, Perguntas, Voltar
 from sapyl.projeto import Projeto, Situacao, nome_limpo, projetos_existentes, situacao
 
 OUTRO_CSV = '__outro_csv__'
+
+PERGUNTA_PRIMEIRO_USO = 'Onde o SAPyL deve guardar os seus arquivos?'
+PERGUNTA_OUTRA_PASTA = 'Caminho da pasta (será criada, se não existir)'
+TEXTO_PRIMEIRO_USO = (
+    '\nO SAPyL guarda numa pasta de trabalho a planilha de palavras-chave e os\n'
+    'projetos (os resultados). Sugestão: {padrao}\n'
+    'Dá para trocar depois, no menu, em "Pasta de trabalho".'
+)
+# Por que a pasta não pode ser trocada pelo menu, conforme a origem dela
+MOTIVO_SEM_TROCA = {
+    trabalho.ARGUMENTO: 'Esta pasta foi dada ao abrir o programa.',
+    trabalho.AMBIENTE: 'Esta pasta vem da variável SAPYL_PASTA; para trocar, mude-a.',
+    trabalho.ATUAL: (
+        'Esta pasta tem arquivos_csv/ (formato antigo) e por isso é usada quando o sapyl '
+        'é aberto nela. Para usar a pasta de trabalho guardada, abra o sapyl em outra pasta.'
+    ),
+}
 
 PERGUNTA_NOME = 'Nome do projeto (a pasta será <nome>_proj/)'
 PERGUNTA_ENTRADA_AUTORIA = 'De onde vêm as matérias?'
@@ -26,6 +44,58 @@ def validar_nome(nome: str) -> str | None:
     if '/' in nome or '\\' in nome:
         return 'Não use barras ( / ou \\ ) no nome.'
     return None
+
+
+def _validar_pasta(resposta: str) -> str | None:
+    if not resposta:
+        return 'Digite o caminho de uma pasta.'
+    caminho = Path(resposta).expanduser()
+    if caminho.exists() and not caminho.is_dir():
+        return f'"{resposta}" é um arquivo, não uma pasta.'
+    return None
+
+
+def perguntar_outra_pasta(perguntas: Perguntas, atual: Path) -> Path:
+    """Um caminho de pasta digitado (`~` vale; relativo à pasta `atual`). Pode lançar Voltar."""
+    resposta = perguntas.texto(PERGUNTA_OUTRA_PASTA, _validar_pasta, voltar=True)
+    caminho = Path(resposta).expanduser()
+    return (caminho if caminho.is_absolute() else atual / caminho).absolute()
+
+
+def primeiro_uso(
+    perguntas: Perguntas, atual: Path, padrao: Path | None = None
+) -> trabalho.PastaDeTrabalho | None:
+    """Tela do primeiro uso (FR-2): a pasta sugerida, outra, a atual (se tem projetos) ou sair.
+
+    A escolha fica guardada nas configurações da pessoa. Devolve None para sair.
+    """
+    padrao = padrao or trabalho.pasta_padrao()
+    perguntas.mostrar(TEXTO_PRIMEIRO_USO.format(padrao=padrao))
+    while True:
+        opcoes = [
+            Opcao(f'Usar esta pasta ({padrao})', 'padrao'),
+            Opcao('Escolher outra pasta', 'outra'),
+        ]
+        projetos = trabalho.projetos_em(atual)
+        if projetos and atual != padrao:
+            plural = 's' if projetos > 1 else ''
+            opcoes.append(
+                Opcao(f'Usar a pasta atual ({atual}, {projetos} projeto{plural})', 'atual')
+            )
+        opcoes.append(Opcao('Sair', 'sair'))
+        escolha = perguntas.escolher(PERGUNTA_PRIMEIRO_USO, opcoes)
+        if escolha == 'sair':
+            return None
+        if escolha == 'outra':
+            try:
+                raiz = perguntar_outra_pasta(perguntas, atual)
+            except Voltar:
+                continue
+        else:
+            raiz = padrao if escolha == 'padrao' else atual
+        raiz.mkdir(parents=True, exist_ok=True)
+        trabalho.salvar_preferencia(raiz)
+        return trabalho.de(raiz, trabalho.ESCOLHIDA)
 
 
 def em_passos(passos: Sequence[Callable[[], object]]) -> None:

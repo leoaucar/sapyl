@@ -45,6 +45,7 @@ import pandas as pd
 
 from sapyl import __version__, autoria, execucao, padroes, registro
 from sapyl import casas as cl
+from sapyl import pasta as trabalho
 from sapyl import projeto as gp
 from sapyl.busca import buscar_casa, buscas_pendentes, chave_busca, enderecos_de_busca
 from sapyl.cliente_http import ClienteSAPL, resolver_servidor
@@ -61,10 +62,13 @@ from sapyl.downloads import baixar_da_casa, preencher_downloads
 from sapyl.estado import ArquivoCSV, Cache, Estado
 from sapyl.interface import ajuda, status
 from sapyl.interface.entrada import (
+    MOTIVO_SEM_TROCA,
     abrir_ou_criar,
     em_passos,
     escolher_entrada_autoria,
     escolher_projeto,
+    perguntar_outra_pasta,
+    primeiro_uso,
     rotulo_do_projeto,
 )
 from sapyl.interface.perguntas import (
@@ -106,6 +110,7 @@ OPCOES_MODO = [
     Opcao('Retomar um projeto', 'retomar'),
     Opcao('Atualizar um projeto', 'atualizar'),
     Opcao('Autoria e tramitação', 'autoria'),
+    Opcao('Pasta de trabalho', 'pasta'),
     Opcao('Ajuda', 'ajuda'),
     Opcao('Sair', 'sair'),
 ]
@@ -125,9 +130,6 @@ OPCOES_CONFIRMAR_NOVO = [Opcao('Começar', COMECAR), Opcao('Cancelar', CANCELAR)
 CONTINUAR = 'continuar'
 OPCOES_CONTINUAR = [Opcao('Continuar', CONTINUAR), Opcao('Cancelar', CANCELAR)]
 MENSAGEM_CANCELADO = 'Cancelado. Nada foi feito.'
-# Horários das requisições recentes de cada site, compartilhados entre
-# execuções e projetos (veja cliente_http). Fica na pasta de trabalho.
-ARQUIVO_HISTORICO = '.sapl_historico.json'
 
 MENSAGEM_CONFIG_INVALIDA = (
     '\nConfiguração inválida em {erro}\n'
@@ -174,8 +176,9 @@ def _avisar(aviso: str | None) -> None:
         log.warning(aviso)
 
 
-def _pasta_csv(raiz: str | Path) -> Path:
-    return Path(raiz) / 'arquivos_csv'
+def _raiz(raiz: 'str | Path | trabalho.PastaDeTrabalho') -> Path:
+    """O caminho da pasta de trabalho (aceita um caminho ou uma `PastaDeTrabalho`)."""
+    return trabalho.de(raiz).raiz
 
 
 def estados_da_config(config: dict[str, Any]) -> list[str]:
@@ -220,10 +223,11 @@ def perguntar_configuracao(
     primeiro passo, lança `Voltar` (com `voltar`). `confirmar(respostas)` é
     um último passo (a tela de confirmação), que também pode voltar.
     """
-    tabela_global = _pasta_csv(raiz) / 'casas_resultado.csv'
+    pt = trabalho.de(raiz)
+    tabela_global = pt.tabela_casas
     testadas = None
     if tabela_global.exists():
-        testadas = cl.ler_tabela_casas(tabela_global, _pasta_csv(raiz) / 'casas_legislativas.xlsx')
+        testadas = cl.ler_tabela_casas(tabela_global, pt.planilha_casas)
     r = Respostas(False, [], cl.LIMITE_TODAS, False, 0)
 
     def base() -> pd.DataFrame:
@@ -344,7 +348,7 @@ def avisar_palavras_mudadas(raiz: str | Path, salvas: list[str]) -> list[str]:
     O projeto continua com as palavras salvas em config.json. Devolve o texto do
     aviso (linhas), ou [] se as palavras são iguais ou não há arquivo de palavras.
     """
-    pasta = _pasta_csv(raiz)
+    pasta = trabalho.de(raiz).entradas
     if not any((pasta / f'palavras_chave.{ext}').exists() for ext in ('csv', 'xlsx')):
         return []
     try:
@@ -424,7 +428,7 @@ def texto_das_casas_no_ar(casas: pd.DataFrame) -> str:
 
 def _vai_reusar(config: dict[str, Any], raiz: str | Path) -> bool:
     """Se a tabela geral de casas vai ser reaproveitada (sem testar os sites)."""
-    return bool(config.get('reusar_tabela')) and (_pasta_csv(raiz) / 'casas_resultado.csv').exists()
+    return bool(config.get('reusar_tabela')) and trabalho.de(raiz).tabela_casas.exists()
 
 
 def preparar_casas(
@@ -438,10 +442,11 @@ def preparar_casas(
 
     As casas são testadas com `mapear` (várias ao mesmo tempo, no programa).
     """
-    planilha = _pasta_csv(raiz) / 'casas_legislativas.xlsx'
+    pt = trabalho.de(raiz)
+    planilha = pt.planilha_casas
     if projeto.casas.exists():
         return cl.ler_tabela_casas(projeto.casas, planilha)
-    tabela_global = _pasta_csv(raiz) / 'casas_resultado.csv'
+    tabela_global = pt.tabela_casas
     testadas = config['reusar_tabela'] and tabela_global.exists()
     if testadas:
         casas = cl.ler_tabela_casas(tabela_global, planilha)
@@ -454,6 +459,7 @@ def preparar_casas(
         casas = cl.testar_casas(casas, cliente, mapear)
         # A tabela geral só é trocada quando todas as casas foram testadas
         if not estados and config['limite'] == cl.LIMITE_TODAS:
+            tabela_global.parent.mkdir(parents=True, exist_ok=True)
             cl.salvar_tabela_casas(casas, tabela_global)
     cl.salvar_tabela_casas(casas, projeto.casas)
     log.info('  %s\n', texto_das_casas_no_ar(casas))
@@ -664,12 +670,14 @@ def executar_atualizacao(
     contexto = contexto or Contexto('atualizar')
     hoje = hoje or datetime.now().strftime('%d_%m_%Y')
     while True:
-        base = escolher_projeto(raiz, perguntas, 'Qual projeto atualizar?', so_com_resultado=True)
+        base = escolher_projeto(
+            _raiz(raiz), perguntas, 'Qual projeto atualizar?', so_com_resultado=True
+        )
         if base is None:
             return None
         paralelo = ler_paralelo(base)
         tabela = ler_final(base.resultado or base.final)
-        projeto = gp.Projeto(raiz, base.nome, data=hoje)
+        projeto = gp.Projeto(_raiz(raiz), base.nome, data=hoje)
         r: dict[str, Any] = {'relevantes': False, 'downloads': False}
 
         def relevantes(r: dict[str, Any] = r) -> None:
@@ -796,7 +804,7 @@ def executar_autoria(
     """
     contexto = contexto or Contexto('autoria')
     while True:
-        escolha = entrada or escolher_entrada_autoria(raiz, perguntas)
+        escolha = entrada or escolher_entrada_autoria(_raiz(raiz), perguntas)
         if escolha is None:
             return None
         planilha, projeto = escolha
@@ -876,14 +884,14 @@ def fluxo_novo(
     retomado. `← Voltar` repete a pergunta anterior; no nome, volta ao menu.
     Devolve o resumo, ou None (menu ou cancelado).
     """
-    pasta = _pasta_csv(raiz)
-    palavras = preparar_termos(ler_palavras(pasta))
-    planilha = cl.importar_casas(pasta / 'casas_legislativas.xlsx')
+    pt = trabalho.de(raiz)
+    palavras = preparar_termos(ler_palavras(pt.entradas))
+    planilha = cl.importar_casas(pt.planilha_casas)
     perguntas.mostrar('\n' + texto_das_palavras(palavras) + '\n')
     paralelo = padroes.padroes_paralelo()
     while True:
         try:
-            projeto, novo = abrir_ou_criar(raiz, perguntas, voltar=True)
+            projeto, novo = abrir_ou_criar(pt.raiz, perguntas, voltar=True)
         except Voltar:
             return None
         if not novo and gp.carregar_config(projeto) is not None:
@@ -940,7 +948,7 @@ def fluxo_retomar(
     dado = projeto is not None
     while True:
         if not dado:
-            projeto = escolher_projeto(raiz, perguntas, 'Qual projeto retomar?')
+            projeto = escolher_projeto(_raiz(raiz), perguntas, 'Qual projeto retomar?')
             if projeto is None:
                 return None
         assert projeto is not None
@@ -951,9 +959,9 @@ def fluxo_retomar(
                 perguntas.mostrar(
                     f'O projeto "{projeto.nome}" não tem config.json; responda de novo.'
                 )
-                pasta = _pasta_csv(raiz)
-                palavras = preparar_termos(ler_palavras(pasta))
-                planilha = cl.importar_casas(pasta / 'casas_legislativas.xlsx')
+                pt = trabalho.de(raiz)
+                palavras = preparar_termos(ler_palavras(pt.entradas))
+                planilha = cl.importar_casas(pt.planilha_casas)
                 perguntas.mostrar(texto_das_palavras(palavras))
                 respostas = perguntar_configuracao(raiz, perguntas, planilha, voltar=True)
                 config = configuracao_nova(palavras, respostas)
@@ -1017,8 +1025,44 @@ def oferecer_autoria(
         feito.tela.resumo(texto)
 
 
+def menu_da_pasta(
+    pt: trabalho.PastaDeTrabalho,
+    perguntas: Perguntas,
+    abrir: Callable[[Path], bool] = trabalho.abrir,
+) -> trabalho.PastaDeTrabalho:
+    """Opção "Pasta de trabalho" (FR-8): mostra, abre ou troca a pasta. Devolve a pasta em uso."""
+    while True:
+        perguntas.mostrar('\n' + pt.descricao())
+        opcoes = [Opcao('Abrir a pasta', 'abrir')]
+        if pt.pode_trocar:
+            opcoes.append(Opcao('Usar outra pasta', 'trocar'))
+        else:
+            perguntas.mostrar(MOTIVO_SEM_TROCA[pt.origem])
+        try:
+            escolha = perguntas.escolher('O que fazer?', opcoes, voltar=True)
+        except Voltar:
+            return pt
+        if escolha == 'abrir':
+            if not abrir(pt.raiz):
+                perguntas.mostrar(f'Não consegui abrir a pasta. Abra-a por fora: {pt.raiz}')
+            continue
+        try:
+            nova = perguntar_outra_pasta(perguntas, pt.raiz)
+        except Voltar:
+            continue
+        trabalho.salvar_preferencia(nova)
+        pt = trabalho.de(nova, trabalho.ESCOLHIDA)
+        trabalho.preparar(pt)
+        perguntas.mostrar(f'Pronto. {pt.descricao()}')
+        return pt
+
+
 def _menu(
-    raiz: Path, cliente: ClienteSAPL, perguntas: Perguntas, tela: status.Tela, atual: list
+    raiz: trabalho.PastaDeTrabalho,
+    cliente: ClienteSAPL,
+    perguntas: Perguntas,
+    tela: status.Tela,
+    atual: list,
 ) -> int:
     fluxos = {
         'novo': fluxo_novo,
@@ -1031,7 +1075,10 @@ def _menu(
         if modo == 'sair':
             return 0
         if modo == 'ajuda':
-            perguntas.mostrar(ajuda.TEXTO)
+            perguntas.mostrar(ajuda.texto(raiz))
+            continue
+        if modo == 'pasta':
+            raiz = menu_da_pasta(raiz, perguntas)
             continue
         contexto = atual[0] = Contexto(modo, tela=tela)
         texto = fluxos[modo](raiz, cliente, perguntas, contexto)
@@ -1045,13 +1092,15 @@ def _menu(
 
 
 def _erro_inesperado(erro: Exception, raiz: Path, log_antes: str | None) -> str:
-    """Grava o traceback (no log desta execução, ou num arquivo novo) e devolve a mensagem."""
+    """`raiz`: onde gravar o arquivo de erro quando não há log desta execução."""
+    # Grava o traceback (no log desta execução, ou num arquivo novo) e devolve a mensagem
     caminho = registro.log_atual()
     if caminho is not None and caminho != log_antes:
         log.debug('Erro inesperado', exc_info=erro)  # DEBUG: só no arquivo
     else:
         agora = datetime.now().strftime('%Y-%m-%d_%H%M%S')
-        caminho = str(raiz / f'sapyl_erro_{agora}.log')
+        Path(raiz).mkdir(parents=True, exist_ok=True)
+        caminho = str(Path(raiz) / f'sapyl_erro_{agora}.log')
         detalhes = ''.join(traceback.format_exception(type(erro), erro, erro.__traceback__))
         Path(caminho).write_text(f'{registro.NOME} {__version__}\n{detalhes}', encoding='utf-8')
     return (
@@ -1077,24 +1126,57 @@ def ligar_diagnostico() -> bool:
     return True
 
 
+def abrir_pasta_de_trabalho(
+    raiz: str | Path | None, perguntas: Perguntas, atual: Path | None = None
+) -> trabalho.PastaDeTrabalho | None:
+    """A pasta de trabalho (FR-1), perguntando no primeiro uso (FR-2), já preparada (FR-5).
+
+    Devolve None se a pessoa escolhe sair na tela do primeiro uso.
+    """
+    atual = atual if atual is not None else Path.cwd()
+    pt = trabalho.resolver(raiz, atual=atual)
+    if pt is None:
+        pt = primeiro_uso(perguntas, atual)
+        if pt is None:
+            return None
+    trabalho.preparar(pt)
+    return pt
+
+
 def main(
-    entrada: Leitor = input, cliente: ClienteSAPL | None = None, raiz: str | Path = '.'
+    entrada: Leitor = input,
+    cliente: ClienteSAPL | None = None,
+    raiz: str | Path | None = None,
 ) -> int:
     """Menu principal: projeto novo, retomar, atualizar, autoria e tramitação, ajuda, sair.
+
+    `raiz`: a pasta de trabalho; sem ela, vem de `SAPYL_PASTA`, da pasta atual
+    (formato antigo, com `arquivos_csv/`) ou das configurações da pessoa, ou é
+    perguntada no primeiro uso (veja `sapyl.pasta`).
 
     Devolve o código de saída: 0 (também ao sair ou cancelar); 1 se a execução
     foi interrompida, se uma casa parou por um erro inesperado ou num erro
     inesperado; 2 se um arquivo de entrada, o config.json do projeto ou uma
     permissão de pasta está errado, ou se o disco encheu (FR-22).
     """
-    raiz = Path(raiz)
     ligar_diagnostico()
     perguntas = criar_perguntas(entrada)
-    # O servidor (IP) de cada site, para o limite por servidor (veja cliente_http)
-    cliente = cliente or ClienteSAPL(
-        historico=str(raiz / ARQUIVO_HISTORICO), servidor_de=resolver_servidor
-    )
     print(BOAS_VINDAS)
+    try:
+        pt = abrir_pasta_de_trabalho(raiz, perguntas)
+    except (KeyboardInterrupt, EOFError):
+        print(mensagem_interrompido(Contexto()))
+        return 1
+    except OSError as erro:
+        print(f'\nNão consegui criar ou usar a pasta de trabalho: {erro}')
+        return 2
+    if pt is None:
+        return 0
+    perguntas.mostrar(pt.descricao() + '\n')
+    raiz = pt.raiz
+    pt.internos.mkdir(parents=True, exist_ok=True)
+    # O servidor (IP) de cada site, para o limite por servidor (veja cliente_http)
+    cliente = cliente or ClienteSAPL(historico=str(pt.historico), servidor_de=resolver_servidor)
     tela = (
         status.Tela(ao_vivo=True, console=perguntas.console)
         if isinstance(perguntas, PerguntasMenu)
@@ -1103,7 +1185,7 @@ def main(
     atual = [Contexto(tela=tela)]
     log_antes = registro.log_atual()
     try:
-        return _menu(raiz, cliente, perguntas, tela, atual)
+        return _menu(pt, cliente, perguntas, tela, atual)
     except (KeyboardInterrupt, EOFError):
         # Ctrl+C a qualquer momento, ou Ctrl+D / fim da entrada numa pergunta
         print(mensagem_interrompido(atual[0]))
@@ -1128,7 +1210,7 @@ def main(
         return 2
     except OSError as erro:
         if erro.errno != errno.ENOSPC:
-            print(_erro_inesperado(erro, raiz, log_antes))
+            print(_erro_inesperado(erro, pt.internos, log_antes))
             return 1
         print(
             f'\nO disco encheu ao gravar {erro.filename or "os arquivos do projeto"}. '
@@ -1136,7 +1218,7 @@ def main(
         )
         return 2
     except Exception as erro:
-        print(_erro_inesperado(erro, raiz, log_antes))
+        print(_erro_inesperado(erro, pt.internos, log_antes))
         return 1
 
 

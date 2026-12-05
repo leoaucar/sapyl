@@ -11,13 +11,13 @@ from sapyl.padroes import EntradaInvalida
 
 COLUNA = 'Palavras'
 LEIA_O_README = (
-    'O arquivo precisa de uma coluna chamada Palavras, com uma busca por linha. '
-    'Veja o exemplo arquivos_csv/exemplo_palavras_chave.csv e a seção '
-    '"Preparando os arquivos de entrada" do README.'
+    'A planilha precisa de uma coluna chamada Palavras, com uma busca por linha '
+    '(veja a folha Exemplos da planilha, a pasta exemplos/ e o LEIA-ME.txt da pasta de '
+    'trabalho). Também dá para digitar as palavras no programa.'
 )
 
 
-def importar_palavras(pasta: str | os.PathLike[str] = 'arquivos_csv') -> list[str]:
+def importar_palavras(pasta: str | os.PathLike[str]) -> list[str]:
     """Lê a coluna `Palavras` de `<pasta>/palavras_chave.csv` ou, se não existir, do `.xlsx`."""
     csv = os.path.join(pasta, 'palavras_chave.csv')
     if os.path.exists(csv):
@@ -36,7 +36,7 @@ def arquivo_de_palavras(pasta: str | os.PathLike[str]) -> Path | None:
     return None
 
 
-def ler_palavras(pasta: str | os.PathLike[str] = 'arquivos_csv') -> list[str]:
+def ler_palavras(pasta: str | os.PathLike[str]) -> list[str]:
     """Como `importar_palavras`, mas um arquivo ausente ou errado vira `EntradaInvalida`.
 
     A mensagem diz qual arquivo foi procurado, em que pasta e o formato esperado.
@@ -46,8 +46,7 @@ def ler_palavras(pasta: str | os.PathLike[str] = 'arquivos_csv') -> list[str]:
         onde = Path(pasta).resolve()
         raise EntradaInvalida(
             'Não encontrei o arquivo de palavras-chave: procurei palavras_chave.csv e '
-            f'palavras_chave.xlsx em {onde}. Rode o sapyl na pasta que tem a pasta '
-            f'arquivos_csv/. {LEIA_O_README}'
+            f'palavras_chave.xlsx em {onde}. {LEIA_O_README}'
         )
     try:
         if caminho.suffix == '.csv':

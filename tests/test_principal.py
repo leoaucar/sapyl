@@ -310,11 +310,12 @@ def _sapl_sem_api_de_autoria(sessao, casa, *ids):
 
 
 def test_menu_principal_no_modo_texto(projeto_tmp, cliente):
-    ler = roteiro('6')
+    ler = roteiro('7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert ler.perguntas[0] == (
         'O que você quer fazer?\n1- Novo projeto\n2- Retomar um projeto\n'
-        '3- Atualizar um projeto\n4- Autoria e tramitação\n5- Ajuda\n6- Sair\n'
+        '3- Atualizar um projeto\n4- Autoria e tramitação\n5- Pasta de trabalho\n6- Ajuda\n'
+        '7- Sair\n'
     )
 
 
@@ -480,13 +481,14 @@ def test_texto_do_progresso(tmp_path):
 
 
 def test_ajuda_e_sair(projeto_tmp, cliente, capsys):
-    assert programa.main(roteiro('5', '6'), cliente, projeto_tmp) == 0
+    assert programa.main(roteiro('6', '7'), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert 'Ajuda do SAPyL' in saida and 'palavras_chave.csv' in saida
+    assert 'Ajuda do SAPyL' in saida and 'arquivos_csv/palavras_chave.xlsx' in saida
+    assert 'formato antigo' in saida
 
 
 def test_retomar_sem_projetos_volta_ao_menu(projeto_tmp, cliente, capsys):
-    assert programa.main(roteiro('2', '3', '6'), cliente, projeto_tmp) == 0
+    assert programa.main(roteiro('2', '3', '7'), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
     assert 'Nenhum projeto nesta pasta' in saida
     assert 'Nenhum projeto com resultado final' in saida
@@ -502,7 +504,8 @@ def test_entradas_erradas_param_antes_de_perguntar_o_nome(
     elif falta == 'coluna':
         (pasta / 'palavras_chave.csv').write_text('Termos\nx\n', encoding='utf-8')
     else:
-        (pasta / 'casas_legislativas.xlsx').unlink()
+        # estragada (uma planilha ausente é trocada pela que vem com o programa)
+        (pasta / 'casas_legislativas.xlsx').write_text('não é xlsx', encoding='utf-8')
     ler = roteiro('1')
     assert programa.main(ler, cliente, projeto_tmp) == 2
     assert len(ler.perguntas) == 1  # só o menu
@@ -510,7 +513,7 @@ def test_entradas_erradas_param_antes_de_perguntar_o_nome(
     assert {
         'palavras': 'Não encontrei o arquivo de palavras-chave',
         'coluna': 'não tem a coluna',
-        'planilha': 'Não encontrei a planilha',
+        'planilha': 'Não consegui ler a planilha',
     }[falta] in saida
     assert 'Traceback' not in saida
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
@@ -760,7 +763,7 @@ def test_erro_inesperado_antes_do_log_vai_para_um_arquivo(
 
 
 def test_voltar_no_nome_volta_ao_menu(projeto_tmp, cliente, sessao):
-    ler = roteiro('1', '<', '6')
+    ler = roteiro('1', '<', '7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert ler.perguntas[-1].startswith('O que você quer fazer?')
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
@@ -777,7 +780,7 @@ def test_voltar_na_retomada_volta_a_lista_e_ao_menu(projeto_tmp, cliente, sessao
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     sessao.pedidos.clear()
     # retomar, projeto 1, ← Voltar (3) na confirmação, ← Voltar (2) na lista, Sair
-    ler = roteiro('2', '1', '3', '2', '6')
+    ler = roteiro('2', '1', '3', '2', '7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert sessao.pedidos == []
     assert sum(p.startswith('Qual projeto retomar?') for p in ler.perguntas) == 2
@@ -795,7 +798,7 @@ def test_voltar_na_atualizacao(projeto_tmp, cliente, sessao, sapl):
 def test_voltar_no_csv_da_autoria_volta_a_lista(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     # autoria, Outro CSV (2), < no caminho, ← Voltar na lista (3), Sair
-    ler = roteiro('4', '2', '<', '3', '6')
+    ler = roteiro('4', '2', '<', '3', '7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert sum(p.startswith('De onde vêm as matérias?') for p in ler.perguntas) == 2
 
@@ -805,3 +808,79 @@ def test_diagnostico_com_sigusr1():
 
     ligado = programa.ligar_diagnostico()
     assert ligado is hasattr(signal, 'SIGUSR1') or ligado is False
+
+
+# --- Pasta de trabalho: primeiro uso e opção do menu (FR-1, FR-2, FR-7, FR-8) ---
+
+
+def test_primeiro_uso_cria_a_pasta_sugerida_e_guarda(tmp_path, cliente, monkeypatch, capsys):
+    from sapyl import pasta as trabalho
+
+    padrao = tmp_path / 'Documentos' / 'SAPyL'
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: padrao)
+    monkeypatch.chdir(tmp_path)
+    ler = roteiro('1', '7')  # usar a sugerida, sair
+    assert programa.main(ler, cliente) == 0
+    assert 'Onde o SAPyL deve guardar' in ler.perguntas[0]
+    assert (padrao / 'palavras_chave.xlsx').is_file() and (padrao / 'LEIA-ME.txt').is_file()
+    assert (padrao / 'dados_internos').is_dir()
+    assert trabalho.ler_preferencia() == padrao
+    assert f'Pasta de trabalho: {padrao}' in capsys.readouterr().out
+    # da segunda vez, sem a pergunta
+    ler = roteiro('7')
+    assert programa.main(ler, cliente) == 0
+    assert ler.perguntas[0].startswith('O que você quer fazer?')
+
+
+def test_primeiro_uso_outra_pasta_pasta_atual_e_sair(tmp_path, cliente, monkeypatch):
+    from sapyl import pasta as trabalho
+
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: tmp_path / 'padrao')
+    atual = tmp_path / 'atual'
+    (atual / 'velho_proj').mkdir(parents=True)
+    monkeypatch.chdir(atual)
+    ler = roteiro('4')  # 1 sugerida, 2 outra, 3 atual (tem 1 projeto), 4 sair
+    assert programa.main(ler, cliente) == 0
+    assert '3- Usar a pasta atual' in ler.perguntas[0] and '1 projeto)' in ler.perguntas[0]
+    assert trabalho.ler_preferencia() is None
+    ler = roteiro('2', '<', '2', '~/x/SAPyL', '7')  # outra, voltar, outra, caminho, sair
+    monkeypatch.setenv('HOME', str(tmp_path))
+    assert programa.main(ler, cliente) == 0
+    assert trabalho.ler_preferencia() == tmp_path / 'x' / 'SAPyL'
+    assert (tmp_path / 'x' / 'SAPyL' / 'palavras_chave.xlsx').is_file()
+
+
+def test_pasta_antiga_na_pasta_atual_dispensa_o_primeiro_uso(projeto_tmp, cliente, monkeypatch):
+    monkeypatch.chdir(projeto_tmp)
+    ler = roteiro('7')
+    assert programa.main(ler, cliente) == 0
+    assert ler.perguntas[0].startswith('O que você quer fazer?')
+    assert not (projeto_tmp / 'LEIA-ME.txt').exists()  # o formato antigo não muda
+
+
+def test_opcao_pasta_de_trabalho_abre_e_troca(tmp_path, monkeypatch):
+    from sapyl import pasta as trabalho
+    from sapyl.interface.perguntas import PerguntasTexto
+
+    abertas = []
+    pt = trabalho.de(tmp_path / 'a', trabalho.SALVA)
+    nova = tmp_path / 'b'
+    ler = roteiro('1', '2', str(nova))  # abrir, usar outra, caminho
+    resultado = programa.menu_da_pasta(pt, PerguntasTexto(ler), lambda c: abertas.append(c))
+    assert abertas == [tmp_path / 'a']
+    assert resultado.raiz == nova and (nova / 'palavras_chave.xlsx').is_file()
+    assert trabalho.ler_preferencia() == nova
+
+
+def test_opcao_pasta_de_trabalho_sem_troca_explica_o_motivo(projeto_tmp):
+    from sapyl import pasta as trabalho
+    from sapyl.interface.perguntas import PerguntasTexto
+
+    ler = roteiro('2')  # 1 abrir, 2 voltar
+    saidas = []
+    perguntas = PerguntasTexto(ler)
+    perguntas.mostrar = saidas.append
+    pt = trabalho.de(projeto_tmp, trabalho.ATUAL)
+    assert programa.menu_da_pasta(pt, perguntas, lambda c: False) is pt
+    assert 'Usar outra pasta' not in ler.perguntas[0]
+    assert any('formato antigo' in s for s in saidas)

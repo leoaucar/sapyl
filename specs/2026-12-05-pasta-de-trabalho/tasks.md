@@ -44,7 +44,7 @@ Rules for every task (same as earlier specs):
 
 ## Phase B: Interface
 
-- [ ] **T05 Start, main menu and work folder screens** (FR-1, FR-2, FR-7, FR-8; plan §7.1, §7.4)
+- [x] **T05 Start, main menu and work folder screens** (FR-1, FR-2, FR-7, FR-8; plan §7.1, §7.4)
   - `main(raiz=None)`, `pasta.de(raiz)` in every flow, history and error
     logs in the work folder, title line, "Pasta de trabalho" option,
     `entrada.escolher_pasta_de_trabalho`; messages and `ajuda.texto(pt)`.
