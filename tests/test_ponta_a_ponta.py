@@ -207,7 +207,7 @@ def test_downloads_e_estado(execucao):
     assert final.at['44086', 'download_status'] == ''
     # PDFs de 43301 e 42263 não existem no servidor falso (404)
     assert final.at['43301', 'download_status'] == 'erro'
-    estado = Estado(pasta / 'p_estado.csv')
+    estado = Estado(pasta / 'dados_internos' / 'p_estado.csv')
     assert estado.contagens('materia') == {'ok': 7, 'erro': 1}
     assert estado.contagens('busca') == {'completa': 4}
     estado.fechar()
@@ -388,7 +388,12 @@ def test_autoria_interrompida_e_retomada(projeto_tmp, monkeypatch):
 
     # as que terminaram antes do Ctrl+C (com várias casas ao mesmo tempo, a que
     # estava em andamento na outra casa pode não ter terminado: é refeita)
-    estado = Estado(projeto_tmp / 'p_proj' / 'p_resultado_final_autoria_tramitacao_estado.csv')
+    estado = Estado(
+        projeto_tmp
+        / 'p_proj'
+        / 'dados_internos'
+        / 'p_resultado_final_autoria_tramitacao_estado.csv'
+    )
     feitas = estado.chaves('autoria', 'ok')
     estado.fechar()
     assert 1 <= len(feitas) <= 2
@@ -435,7 +440,7 @@ def test_casa_com_dns_quebrado_falha_numa_tentativa(projeto_tmp, caplog):
     assert sessao.contar('sapl.marata.rs.leg.br') == 1
     from sapyl import casas as cl
 
-    tabela = cl.ler_tabela_casas(projeto_tmp / 'p_proj' / 'casas_resultado.csv')
+    tabela = cl.ler_tabela_casas(projeto_tmp / 'p_proj' / 'dados_internos' / 'casas_resultado.csv')
     marata = tabela[tabela['url'] == DNS].iloc[0]
     assert (bool(marata['ativa']), marata['motivo']) == (False, 'dns')
     resumo = [r.getMessage() for r in caplog.records if 'Resumo' in r.getMessage()][-1]

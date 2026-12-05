@@ -1,10 +1,12 @@
 """Acrescenta as colunas Autoria e Tramite a uma planilha de resultados.
 
 É a opção 3 do menu do programa (`sapyl`): a entrada é o resultado final de
-um projeto ou qualquer CSV com a coluna `Link Materia`. A planilha de entrada
-não é alterada: o resultado vai para `<entrada>_autoria_tramitacao.csv`, ao
-lado dela. O progresso fica em `<entrada>_autoria_tramitacao_estado.csv`, e
-uma execução interrompida continua de onde parou.
+um projeto ou qualquer planilha (CSV ou `.xlsx`) com a coluna `Link Materia`.
+A planilha de entrada não é alterada: o resultado vai para
+`<entrada>_autoria_tramitacao.csv` e `.xlsx`, ao lado dela. O progresso fica
+em `<entrada>_autoria_tramitacao_estado.csv` (na pasta `internos`, quando
+dada; senão ao lado da entrada), e uma execução interrompida continua de onde
+parou.
 
 - `Autoria`: autores da matéria, separados por '; ' (ex.: "PEDRO LONGO (Parlamentar)").
 - `Tramite`: última tramitação, "<data> | <unidade local> | <unidade destino> | <status>".
@@ -25,10 +27,9 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlparse
 
-import pandas as pd
 from bs4 import BeautifulSoup
 
-from sapyl import registro
+from sapyl import excel, registro
 from sapyl.cliente_http import ClienteSAPL
 from sapyl.colunas import COLUNAS_AUTORIA, COLUNAS_AUTORIA_PARCIAL, ETAPA_AUTORIA, SEPARADOR, Linha
 from sapyl.estado import ArquivoCSV, Estado, ler_csv
@@ -212,15 +213,21 @@ def raspar_autoria(link_materia: str, cliente: ClienteSAPL, fontes: Fontes) -> L
     }
 
 
-def arquivos_de_saida(entrada: str | Path) -> tuple[Path, Path, Path]:
-    """(saída, parcial, estado) ao lado da planilha de entrada."""
+def arquivos_de_saida(
+    entrada: str | Path, internos: str | Path | None = None
+) -> tuple[Path, Path, Path]:
+    """(saída, parcial, estado). A saída fica ao lado da planilha de entrada.
+
+    Parcial e estado ficam em `internos`, se dada; senão ao lado da entrada.
+    Se já existe um estado ao lado da entrada (execução de uma versão
+    anterior), ele continua sendo usado, para a retomada não recomeçar.
+    """
     entrada = Path(entrada)
-    base = entrada.with_name(entrada.stem + SUFIXO_SAIDA)
-    return (
-        base.with_suffix('.csv'),
-        base.with_name(base.name + '_parcial.csv'),
-        base.with_name(base.name + '_estado.csv'),
-    )
+    nome = entrada.stem + SUFIXO_SAIDA
+    saida = entrada.with_name(nome + '.csv')
+    ao_lado = entrada.with_name(nome + '_estado.csv')
+    pasta = Path(internos) if internos is not None and not ao_lado.exists() else entrada.parent
+    return saida, pasta / (nome + '_parcial.csv'), pasta / (nome + '_estado.csv')
 
 
 def chave_do_link(link: object) -> str | None:
@@ -235,6 +242,7 @@ def processar(
     cliente: ClienteSAPL,
     fontes: Fontes | None = None,
     mapear: Mapear = em_sequencia,
+    internos: str | Path | None = None,
 ) -> tuple[Path, Counter[str]]:
     """Busca autoria e tramitação das matérias de uma planilha e grava uma cópia com elas.
 
@@ -242,16 +250,18 @@ def processar(
     matéria é gravada no arquivo parcial **antes** do estado; uma execução
     interrompida, rodada de novo, só busca o que falta ou falhou. No fim, a
     linha mais recente de cada matéria é juntada à planilha, pela chave, em
-    `<entrada>_autoria_tramitacao.csv`. Devolve (saída, contagens por status).
+    `<entrada>_autoria_tramitacao.csv` (e no `.xlsx` ao lado). Parcial e estado
+    ficam em `internos` (veja `arquivos_de_saida`). Devolve (saída, contagens).
 
     As matérias são agrupadas por casa; `mapear` diz como rodar as casas
     (padrão: uma por vez; o programa roda várias ao mesmo tempo).
     """
-    dados = pd.read_csv(entrada, dtype=str, keep_default_na=False)
+    dados = excel.ler_tabela(entrada)
     dados = dados.drop(columns=[c for c in dados.columns if c.startswith('Unnamed')])
     if 'Link Materia' not in dados.columns:
         raise ValueError(f'{entrada} não tem a coluna "Link Materia"')
-    saida, parcial, arquivo_estado = arquivos_de_saida(entrada)
+    saida, parcial, arquivo_estado = arquivos_de_saida(entrada, internos)
+    parcial.parent.mkdir(parents=True, exist_ok=True)
     chaves = [chave_do_link(link) for link in dados['Link Materia']]
     unicas = {}
     for k, link in zip(chaves, dados['Link Materia'], strict=True):
@@ -310,5 +320,7 @@ def processar(
         dados[coluna] = [
             ultimas.get(k, {}).get(coluna, '') if k else invalido.get(coluna, '') for k in chaves
         ]
-    dados.to_csv(saida, index=False)
+    aviso = excel.gravar_tabela(dados, saida)
+    if aviso:
+        log.warning(aviso)
     return saida, contagens

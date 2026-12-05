@@ -72,9 +72,9 @@ def test_projeto_novo_do_comeco_ao_fim(projeto_tmp, cliente, sessao, sapl):
         'sapl.a.ac.leg.br_38415.pdf',
         'sapl.a.ac.leg.br_43301.pdf',
     ]
-    config = json.loads((pasta / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads((pasta / 'dados_internos' / 'config.json').read_text(encoding='utf-8'))
     assert config['palavras'] == [P, ORC] and config['downloads'] is True
-    logs = sorted(p.name for p in (pasta / 'logs').iterdir())
+    logs = sorted(p.name for p in (pasta / 'dados_internos' / 'logs').iterdir())
     assert len(logs) == 1 and logs[0].startswith('teste_') and logs[0].endswith('_novo.log')
     assert not (pasta / 'teste.log').exists()
     # todas as casas testadas e sem filtro: a tabela geral é atualizada
@@ -106,7 +106,9 @@ def test_tabela_de_casas_reaproveitada_e_filtrada(projeto_tmp, cliente, sessao, 
     )
     respostas = respostas_novo_projeto('sul', tabela='1', estados='sul-sudeste')
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'sul_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'sul_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['estados'] == ['PR'] and 'sul_sudeste' not in config
     assert not any(u.rstrip('/').endswith('.leg.br') for u in sessao.pedidos)  # nenhum teste de URL
     assert not any('sapl.a.ac.leg.br' in u for u in sessao.pedidos)  # AC filtrado
@@ -118,13 +120,15 @@ def test_modo_atualizacao(projeto_tmp, cliente, sessao, sapl):
     sessao.pedidos.clear()
     assert programa.main(roteiro(*respostas_atualizar('n')), cliente, projeto_tmp) == 0
     pasta = projeto_tmp / 'teste_proj'
-    atualizados = sorted(p.name for p in pasta.glob('*_ATUALIZADO_*'))
+    # no topo, só o resultado (.csv e .xlsx); o resto em dados_internos/
+    atualizados = sorted(p.relative_to(pasta).as_posix() for p in pasta.rglob('*_ATUALIZADO_*'))
     assert [n.split('_ATUALIZADO_')[0] for n in atualizados] == [
-        'teste_estado',
-        'teste_materias_legislativas',
+        'dados_internos/teste_estado',
+        'dados_internos/teste_materias_legislativas',
+        'teste_resultado_final',
         'teste_resultado_final',
     ]
-    final = ler_final(next(pasta.glob('teste_resultado_final_ATUALIZADO_*')))
+    final = ler_final(next(pasta.glob('teste_resultado_final_ATUALIZADO_*.csv')))
     assert final['sapl_id'].tolist() == ['38415', '43301', '43300', '42263']
     assert not any('/sistema/search/' in u for u in sessao.pedidos)
 
@@ -163,7 +167,7 @@ def test_ctrl_c_no_meio_da_raspagem_permite_retomar(
 
     monkeypatch.setattr(materias, 'raspar_materia', raspar_e_cair)
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 1
-    estado = Estado(projeto_tmp / 'teste_proj' / 'teste_estado.csv')
+    estado = Estado(projeto_tmp / 'teste_proj' / 'dados_internos' / 'teste_estado.csv')
     assert estado.contagens('materia') == {'ok': 1}
     estado.fechar()
 
@@ -202,9 +206,9 @@ def test_boas_vindas_e_resumo_com_o_nome_sapyl(projeto_tmp, cliente, sessao, sap
     with caplog.at_level(logging.INFO, logger='sapyl'):
         assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.4.0)')
+    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.5.0)')
     resumo = [r.getMessage() for r in caplog.records if 'Resumo' in r.getMessage()][-1]
-    assert '===== Resumo (SAPyL 0.4.0) =====' in resumo
+    assert '===== Resumo (SAPyL 0.5.0) =====' in resumo
 
 
 # --- Palavras mudadas na retomada (FR-23) -----------------------------------
@@ -228,7 +232,9 @@ def test_retomada_avisa_palavras_mudadas_e_usa_as_salvas(
     assert f'Do projeto, fora do arquivo (continuam): {ORC}' in aviso
     assert 'crie um projeto novo' in aviso
     assert not any('saneamento' in u for u in sessao.pedidos)
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['palavras'] == [P, ORC]
 
 
@@ -304,11 +310,12 @@ def _sapl_sem_api_de_autoria(sessao, casa, *ids):
 
 
 def test_menu_principal_no_modo_texto(projeto_tmp, cliente):
-    ler = roteiro('6')
+    ler = roteiro('7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert ler.perguntas[0] == (
         'O que você quer fazer?\n1- Novo projeto\n2- Retomar um projeto\n'
-        '3- Atualizar um projeto\n4- Autoria e tramitação\n5- Ajuda\n6- Sair\n'
+        '3- Atualizar um projeto\n4- Autoria e tramitação\n5- Pasta de trabalho\n6- Ajuda\n'
+        '7- Sair\n'
     )
 
 
@@ -324,7 +331,7 @@ def test_autoria_de_um_projeto_usa_o_resultado_mais_recente(projeto_tmp, cliente
     assert programa.main(roteiro(*respostas_autoria()), cliente, projeto_tmp) == 0
     saida = pasta / 'teste_resultado_final_ATUALIZADO_01_01_2027_autoria_tramitacao.csv'
     assert ler_final(saida)['sapl_id'].tolist() == ['38415']
-    assert list((pasta / 'logs').glob('teste_*_autoria.log'))
+    assert list((pasta / 'dados_internos' / 'logs').glob('teste_*_autoria.log'))
 
 
 def test_autoria_de_um_csv_avulso(projeto_tmp, cliente, sessao, sapl, capsys):
@@ -335,7 +342,7 @@ def test_autoria_de_um_csv_avulso(projeto_tmp, cliente, sessao, sapl, capsys):
     # sem projetos na pasta: pergunta direto o caminho do CSV
     ler = roteiro('4', 'nao_existe.csv', 'planilhas/minha.csv', '1')
     assert programa.main(ler, cliente, projeto_tmp) == 0
-    assert 'Não encontrei o arquivo CSV "nao_existe.csv"' in capsys.readouterr().out
+    assert 'Não encontrei a planilha "nao_existe.csv"' in capsys.readouterr().out
     assert (planilhas / 'minha_autoria_tramitacao.csv').exists()
     assert (planilhas / 'minha_autoria_tramitacao_estado.csv').exists()
     assert list((planilhas / 'logs').glob('minha_*_autoria.log'))
@@ -361,13 +368,15 @@ def test_ctrl_c_na_autoria_explica_como_retomar(projeto_tmp, cliente, capsys):
 
 def test_projeto_novo_grava_os_padroes_de_paralelo(projeto_tmp, cliente, sessao, sapl):
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['paralelo'] == {'casas_ao_mesmo_tempo': 8, 'limite_por_servidor': 150}
 
 
 def test_projeto_antigo_sem_paralelo_usa_os_padroes(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
-    arquivo = projeto_tmp / 'teste_proj' / 'config.json'
+    arquivo = projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json'
     config = json.loads(arquivo.read_text(encoding='utf-8'))
     del config['paralelo']
     arquivo.write_text(json.dumps(config), encoding='utf-8')
@@ -376,7 +385,7 @@ def test_projeto_antigo_sem_paralelo_usa_os_padroes(projeto_tmp, cliente, sessao
 
 
 def _estragar_paralelo(pasta, valor):
-    arquivo = pasta / 'config.json'
+    arquivo = pasta / 'dados_internos' / 'config.json'
     config = json.loads(arquivo.read_text(encoding='utf-8'))
     config['paralelo'] = valor
     arquivo.write_text(json.dumps(config), encoding='utf-8')
@@ -451,7 +460,7 @@ def test_erro_inesperado_numa_casa_nao_perde_as_outras(
     assert 'escolha "Retomar um projeto" e depois "teste"' in capsys.readouterr().out
     assert any('1 casa(s) pararam' in r.getMessage() for r in caplog.records)
     assert any(r.exc_info for r in caplog.records)  # o traceback vai para o log
-    estado = Estado(projeto_tmp / 'teste_proj' / 'teste_estado.csv')
+    estado = Estado(projeto_tmp / 'teste_proj' / 'dados_internos' / 'teste_estado.csv')
     assert estado.contagens('busca') == {'completa': 4}  # as buscas das duas casas
     estado.fechar()
     monkeypatch.setattr(materias, 'raspar_materia', original)
@@ -472,39 +481,50 @@ def test_texto_do_progresso(tmp_path):
 
 
 def test_ajuda_e_sair(projeto_tmp, cliente, capsys):
-    assert programa.main(roteiro('5', '6'), cliente, projeto_tmp) == 0
+    assert programa.main(roteiro('6', '7'), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert 'Ajuda do SAPyL' in saida and 'palavras_chave.csv' in saida
+    assert 'Ajuda do SAPyL' in saida and 'arquivos_csv/palavras_chave.xlsx' in saida
+    assert 'formato antigo' in saida
 
 
 def test_retomar_sem_projetos_volta_ao_menu(projeto_tmp, cliente, capsys):
-    assert programa.main(roteiro('2', '3', '6'), cliente, projeto_tmp) == 0
+    assert programa.main(roteiro('2', '3', '7'), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
     assert 'Nenhum projeto nesta pasta' in saida
     assert 'Nenhum projeto com resultado final' in saida
 
 
-@pytest.mark.parametrize('falta', ['palavras', 'coluna', 'planilha'])
-def test_entradas_erradas_param_antes_de_perguntar_o_nome(
+@pytest.mark.parametrize('falta', ['palavras', 'coluna'])
+def test_planilha_de_palavras_errada_explica_e_oferece_digitar(
     projeto_tmp, cliente, sessao, capsys, falta
 ):
     pasta = projeto_tmp / 'arquivos_csv'
     if falta == 'palavras':
         (pasta / 'palavras_chave.xlsx').unlink()
-    elif falta == 'coluna':
-        (pasta / 'palavras_chave.csv').write_text('Termos\nx\n', encoding='utf-8')
     else:
-        (pasta / 'casas_legislativas.xlsx').unlink()
-    ler = roteiro('1')
-    assert programa.main(ler, cliente, projeto_tmp) == 2
-    assert len(ler.perguntas) == 1  # só o menu
+        (pasta / 'palavras_chave.csv').write_text('Termos\nx\n', encoding='utf-8')
+    ler = roteiro('1', '3', '7')  # novo, voltar (1 digitar, 2 abrir, 3 voltar), sair
+    assert programa.main(ler, cliente, projeto_tmp) == 0
+    assert 'Usar a planilha' not in ler.perguntas[1]
+    assert '1- Digitar as palavras agora' in ler.perguntas[1]
     saida = capsys.readouterr().out
     assert {
         'palavras': 'Não encontrei o arquivo de palavras-chave',
         'coluna': 'não tem a coluna',
-        'planilha': 'Não encontrei a planilha',
     }[falta] in saida
     assert 'Traceback' not in saida
+    assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
+
+
+def test_planilha_de_casas_estragada_para_antes_de_perguntar(projeto_tmp, cliente, sessao, capsys):
+    # uma planilha ausente é trocada pela que vem com o programa; estragada, para
+    pasta = projeto_tmp / 'arquivos_csv'
+    (pasta / 'casas_legislativas.xlsx').write_text('não é xlsx', encoding='utf-8')
+    ler = roteiro('1')
+    assert programa.main(ler, cliente, projeto_tmp) == 2
+    assert len(ler.perguntas) == 1  # só o menu
+    saida = capsys.readouterr().out
+    assert 'Não consegui ler a planilha' in saida and 'Traceback' not in saida
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
 
 
@@ -532,9 +552,11 @@ def test_cancelar_nao_cria_nada(projeto_tmp, cliente, sessao, capsys):
 def test_voltar_um_passo_de_cada_vez(projeto_tmp, cliente, sessao, sapl):
     # só SP, teste com 10, sem PDFs; na confirmação volta (3), nos PDFs volta (<),
     # em "quantas" volta (3), muda para AC e PR, todas, sem PDFs, começa
-    respostas = ['1', 'teste', 'SP', '2', 'n', '3', '<', '3', 'AC PR', '1', 'n', '1', 'n']
+    respostas = ['1', '1', 'teste', 'SP', '2', 'n', '3', '<', '3', 'AC PR', '1', 'n', '1', 'n']
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
-    config = json.loads((projeto_tmp / 'teste_proj' / 'config.json').read_text(encoding='utf-8'))
+    config = json.loads(
+        (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
     assert config['estados'] == ['AC', 'PR'] and config['limite'] == '1'
     assert not any('sapl.c.sp.leg.br' in u for u in sessao.pedidos)
     # com filtro de estados, a tabela geral de casas não é trocada
@@ -551,8 +573,8 @@ def test_cancelar_a_retomada(projeto_tmp, cliente, sessao, sapl, capsys):
 def test_nome_existente_pode_ser_retomado_pelo_novo(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     # novo, nome que existe, retomar este projeto, continuar, sem autoria
-    assert programa.main(roteiro('1', 'teste', '1', '1', 'n'), cliente, projeto_tmp) == 0
-    logs = list((projeto_tmp / 'teste_proj' / 'logs').glob('*_retomada.log'))
+    assert programa.main(roteiro('1', '1', 'teste', '1', '1', 'n'), cliente, projeto_tmp) == 0
+    logs = list((projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').glob('*_retomada.log'))
     assert len(logs) == 1
 
 
@@ -597,7 +619,7 @@ def test_terminal_organizado_por_etapas(projeto_tmp, cliente, sessao, sapl, caps
     assert 'Começando' not in terminal and 'Buscando os termos' not in terminal
     assert 'Matéria 1 de' not in terminal and 'Download 1 de' not in terminal
     assert 'Testando casa' not in terminal and 'página(s)' not in terminal
-    [log] = (projeto_tmp / 'teste_proj' / 'logs').iterdir()
+    [log] = (projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').iterdir()
     texto = log.read_text(encoding='utf-8')
     assert 'Matéria 1 de' in texto and 'Download 1 de' in texto and 'Testando casa 1 de 3' in texto
 
@@ -649,9 +671,12 @@ def test_modo_menus_painel_e_resumo_num_quadro(projeto_tmp, cliente, sessao, sap
     from rich.console import Console
 
     console = Console(record=True, width=120, file=io.StringIO(), force_terminal=True)
-    menus = _MenusComRoteiro(roteiro(*NOVO), console)
+    ler = roteiro(*NOVO, '4')  # no fim, "E agora?": 4 sair
+    menus = _MenusComRoteiro(ler, console)
     monkeypatch.setattr(programa, 'criar_perguntas', lambda entrada: menus)
     assert programa.main(input, cliente, projeto_tmp) == 0
+    assert ler.perguntas[-1].startswith('E agora?')
+    assert 'teste_resultado_final.xlsx' in ler.perguntas[-1]
     texto = console.export_text()
     assert '✓ sapl.a.ac.leg.br: 2 buscas, 4 matérias (2 com erro), 2 PDFs' in texto
     assert '╭' in texto and 'Resumo (SAPyL' in texto
@@ -669,7 +694,7 @@ def test_oferta_de_autoria_aceita_roda_no_resultado(projeto_tmp, cliente, sessao
     assert 'Buscar agora a autoria e a tramitação das 4 matérias' in ler.perguntas[-1]
     pasta = projeto_tmp / 'teste_proj'
     assert (pasta / 'teste_resultado_final_autoria_tramitacao.csv').exists()
-    assert list((pasta / 'logs').glob('teste_*_autoria.log'))
+    assert list((pasta / 'dados_internos' / 'logs').glob('teste_*_autoria.log'))
     assert capsys.readouterr().err.count('===== Resumo') == 2
 
 
@@ -692,7 +717,9 @@ def test_resumo_com_proximos_passos(projeto_tmp, cliente, sessao, sapl, caplog):
 
 def test_config_json_estragado(projeto_tmp, cliente, sessao, sapl, capsys):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
-    (projeto_tmp / 'teste_proj' / 'config.json').write_text('{quebrado', encoding='utf-8')
+    (projeto_tmp / 'teste_proj' / 'dados_internos' / 'config.json').write_text(
+        '{quebrado', encoding='utf-8'
+    )
     capsys.readouterr()
     assert programa.main(roteiro('2', '1'), cliente, projeto_tmp) == 2
     saida = capsys.readouterr().out
@@ -728,7 +755,7 @@ def test_erro_inesperado_traceback_no_log_da_execucao(
 ):
     monkeypatch.setattr(programa, 'executar_projeto', lambda *a, **k: 1 / 0)
     assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 1
-    [log] = (projeto_tmp / 'teste_proj' / 'logs').iterdir()
+    [log] = (projeto_tmp / 'teste_proj' / 'dados_internos' / 'logs').iterdir()
     assert f'Os detalhes estão em {log}' in capsys.readouterr().out
     texto = log.read_text(encoding='utf-8')
     assert 'Traceback' in texto and 'ZeroDivisionError' in texto
@@ -737,7 +764,7 @@ def test_erro_inesperado_traceback_no_log_da_execucao(
 def test_erro_inesperado_antes_do_log_vai_para_um_arquivo(
     projeto_tmp, cliente, capsys, monkeypatch
 ):
-    monkeypatch.setattr(programa, 'ler_palavras', lambda pasta: 1 / 0)
+    monkeypatch.setattr('sapyl.interface.entrada.ler_palavras', lambda pasta: 1 / 0)
     assert programa.main(roteiro('1'), cliente, projeto_tmp) == 1
     [arquivo] = projeto_tmp.glob('sapyl_erro_*.log')
     assert 'ZeroDivisionError' in arquivo.read_text(encoding='utf-8')
@@ -747,16 +774,17 @@ def test_erro_inesperado_antes_do_log_vai_para_um_arquivo(
 # --- ← Voltar nos fluxos (FR-23) ---------------------------------------------
 
 
-def test_voltar_no_nome_volta_ao_menu(projeto_tmp, cliente, sessao):
-    ler = roteiro('1', '<', '6')
+def test_voltar_no_nome_volta_as_palavras_e_dali_ao_menu(projeto_tmp, cliente, sessao):
+    ler = roteiro('1', '1', '<', '4', '7')  # planilha, voltar no nome, voltar nas palavras
     assert programa.main(ler, cliente, projeto_tmp) == 0
+    assert ler.perguntas[3].startswith('De onde vêm as palavras-chave?')
     assert ler.perguntas[-1].startswith('O que você quer fazer?')
     assert not list(projeto_tmp.glob('*_proj')) and sessao.pedidos == []
 
 
 def test_voltar_dos_estados_pergunta_o_nome_de_novo(projeto_tmp, cliente, sessao, sapl):
     # sem tabela geral, estados é a primeira pergunta depois do nome
-    respostas = ['1', 'errado', '<', 'certo', '', '1', 'n', '1', 'n']
+    respostas = ['1', '1', 'errado', '<', 'certo', '', '1', 'n', '1', 'n']
     assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
     assert [p.name for p in projeto_tmp.glob('*_proj')] == ['certo_proj']
 
@@ -765,7 +793,7 @@ def test_voltar_na_retomada_volta_a_lista_e_ao_menu(projeto_tmp, cliente, sessao
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     sessao.pedidos.clear()
     # retomar, projeto 1, ← Voltar (3) na confirmação, ← Voltar (2) na lista, Sair
-    ler = roteiro('2', '1', '3', '2', '6')
+    ler = roteiro('2', '1', '3', '2', '7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert sessao.pedidos == []
     assert sum(p.startswith('Qual projeto retomar?') for p in ler.perguntas) == 2
@@ -783,7 +811,7 @@ def test_voltar_na_atualizacao(projeto_tmp, cliente, sessao, sapl):
 def test_voltar_no_csv_da_autoria_volta_a_lista(projeto_tmp, cliente, sessao, sapl):
     programa.main(roteiro(*NOVO), cliente, projeto_tmp)
     # autoria, Outro CSV (2), < no caminho, ← Voltar na lista (3), Sair
-    ler = roteiro('4', '2', '<', '3', '6')
+    ler = roteiro('4', '2', '<', '3', '7')
     assert programa.main(ler, cliente, projeto_tmp) == 0
     assert sum(p.startswith('De onde vêm as matérias?') for p in ler.perguntas) == 2
 
@@ -793,3 +821,199 @@ def test_diagnostico_com_sigusr1():
 
     ligado = programa.ligar_diagnostico()
     assert ligado is hasattr(signal, 'SIGUSR1') or ligado is False
+
+
+# --- Pasta de trabalho: primeiro uso e opção do menu (FR-1, FR-2, FR-7, FR-8) ---
+
+
+def test_primeiro_uso_cria_a_pasta_sugerida_e_guarda(tmp_path, cliente, monkeypatch, capsys):
+    from sapyl import pasta as trabalho
+
+    padrao = tmp_path / 'Documentos' / 'SAPyL'
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: padrao)
+    monkeypatch.chdir(tmp_path)
+    ler = roteiro('1', '7')  # usar a sugerida, sair
+    assert programa.main(ler, cliente) == 0
+    assert 'Onde o SAPyL deve guardar' in ler.perguntas[0]
+    assert (padrao / 'palavras_chave.xlsx').is_file() and (padrao / 'LEIA-ME.txt').is_file()
+    assert (padrao / 'dados_internos').is_dir()
+    assert trabalho.ler_preferencia() == padrao
+    assert f'Pasta de trabalho: {padrao}' in capsys.readouterr().out
+    # da segunda vez, sem a pergunta
+    ler = roteiro('7')
+    assert programa.main(ler, cliente) == 0
+    assert ler.perguntas[0].startswith('O que você quer fazer?')
+
+
+def test_primeiro_uso_outra_pasta_pasta_atual_e_sair(tmp_path, cliente, monkeypatch):
+    from sapyl import pasta as trabalho
+
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: tmp_path / 'padrao')
+    atual = tmp_path / 'atual'
+    (atual / 'velho_proj').mkdir(parents=True)
+    monkeypatch.chdir(atual)
+    ler = roteiro('4')  # 1 sugerida, 2 outra, 3 atual (tem 1 projeto), 4 sair
+    assert programa.main(ler, cliente) == 0
+    assert '3- Usar a pasta atual' in ler.perguntas[0] and '1 projeto)' in ler.perguntas[0]
+    assert trabalho.ler_preferencia() is None
+    ler = roteiro('2', '<', '2', '~/x/SAPyL', '7')  # outra, voltar, outra, caminho, sair
+    monkeypatch.setenv('HOME', str(tmp_path))
+    assert programa.main(ler, cliente) == 0
+    assert trabalho.ler_preferencia() == tmp_path / 'x' / 'SAPyL'
+    assert (tmp_path / 'x' / 'SAPyL' / 'palavras_chave.xlsx').is_file()
+
+
+def test_pasta_antiga_na_pasta_atual_dispensa_o_primeiro_uso(projeto_tmp, cliente, monkeypatch):
+    monkeypatch.chdir(projeto_tmp)
+    ler = roteiro('7')
+    assert programa.main(ler, cliente) == 0
+    assert ler.perguntas[0].startswith('O que você quer fazer?')
+    assert not (projeto_tmp / 'LEIA-ME.txt').exists()  # o formato antigo não muda
+
+
+def test_opcao_pasta_de_trabalho_abre_e_troca(tmp_path, monkeypatch):
+    from sapyl import pasta as trabalho
+    from sapyl.interface.perguntas import PerguntasTexto
+
+    abertas = []
+    pt = trabalho.de(tmp_path / 'a', trabalho.SALVA)
+    nova = tmp_path / 'b'
+    ler = roteiro('1', '2', str(nova))  # abrir, usar outra, caminho
+    resultado = programa.menu_da_pasta(pt, PerguntasTexto(ler), lambda c: abertas.append(c))
+    assert abertas == [tmp_path / 'a']
+    assert resultado.raiz == nova and (nova / 'palavras_chave.xlsx').is_file()
+    assert trabalho.ler_preferencia() == nova
+
+
+def test_opcao_pasta_de_trabalho_sem_troca_explica_o_motivo(projeto_tmp):
+    from sapyl import pasta as trabalho
+    from sapyl.interface.perguntas import PerguntasTexto
+
+    ler = roteiro('2')  # 1 abrir, 2 voltar
+    saidas = []
+    perguntas = PerguntasTexto(ler)
+    perguntas.mostrar = saidas.append
+    pt = trabalho.de(projeto_tmp, trabalho.ATUAL)
+    assert programa.menu_da_pasta(pt, perguntas, lambda c: False) is pt
+    assert 'Usar outra pasta' not in ler.perguntas[0]
+    assert any('formato antigo' in s for s in saidas)
+
+
+def test_projeto_com_palavras_digitadas_grava_a_origem_e_nao_avisa(
+    projeto_tmp, cliente, sessao, sapl, caplog
+):
+    # novo, digitar (2: 1 é a planilha), uma busca, Enter, e o resto do projeto novo
+    respostas = ['1', '2', 'plano diretor', '', 'dig', '', '1', 'n', '1', 'n']
+    assert programa.main(roteiro(*respostas), cliente, projeto_tmp) == 0
+    config = json.loads(
+        (projeto_tmp / 'dig_proj' / 'dados_internos' / 'config.json').read_text(encoding='utf-8')
+    )
+    assert config['palavras'] == ['"plano+diretor"']
+    assert config['origem_palavras'] == 'digitadas'
+    with caplog.at_level(logging.WARNING, logger='sapyl'):
+        assert programa.main(roteiro(*RETOMAR), cliente, projeto_tmp) == 0
+    assert not any('palavras-chave mudou' in r.getMessage() for r in caplog.records)
+
+
+# --- Depois da execução: abrir a planilha ou a pasta (FR-18, FR-22, FR-23) ----
+
+
+def test_depois_da_execucao_abre_e_continua(tmp_path, capsys):
+    planilha = tmp_path / 'p_proj' / 'p_resultado_final.xlsx'
+    abertas = []
+    ler = roteiro('1', '2', '3')  # planilha, pasta, voltar ao menu
+    escolha = programa.depois_da_execucao(
+        PerguntasTexto(ler), planilha, lambda c: abertas.append(c) or len(abertas) == 1
+    )
+    assert escolha == 'menu'
+    assert abertas == [planilha, planilha.parent]
+    assert f'Abra por fora: {planilha.parent}' in capsys.readouterr().out
+    assert programa.depois_da_execucao(PerguntasTexto(roteiro('2')), None) == 'sair'
+
+
+def test_resumo_aponta_para_o_xlsx(projeto_tmp, cliente, sessao, sapl, caplog):
+    with caplog.at_level(logging.INFO, logger='sapyl'):
+        assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
+    texto = '\n'.join(r.getMessage() for r in caplog.records)
+    assert 'Abra o resultado numa planilha: ' in texto
+    assert 'teste_resultado_final.xlsx' in texto
+
+
+def test_atualizacao_usa_o_xlsx_editado_e_mantem_relevante(projeto_tmp, cliente, sessao, sapl):
+    import os
+
+    import pandas as pd
+
+    programa.main(roteiro(*NOVO), cliente, projeto_tmp)
+    pasta = projeto_tmp / 'teste_proj'
+    xlsx = pasta / 'teste_resultado_final.xlsx'
+    tabela = pd.read_excel(xlsx, dtype=str, keep_default_na=False)
+    tabela['Relevante'] = ['sim', '', 'x', '']
+    tabela.to_excel(xlsx, index=False)
+    os.utime(xlsx, (2_000_000_000, 2_000_000_000))  # editado depois do CSV
+    # atualizar: só relevantes (s), sem PDFs (n)
+    assert programa.main(roteiro(*respostas_atualizar('s', 'n')), cliente, projeto_tmp) == 0
+    [novo] = pasta.glob('teste_resultado_final_ATUALIZADO_*.xlsx')
+    final = pd.read_excel(novo, dtype=str, keep_default_na=False)
+    assert final['Relevante'].tolist() == ['sim', 'x']
+    assert len(final) == 2
+
+
+# --- Ponta a ponta numa pasta de trabalho nova (spec §7, T08) -----------------
+
+
+def test_ponta_a_ponta_na_pasta_nova(tmp_path, projeto_tmp, cliente, sessao, sapl, monkeypatch):
+    import shutil
+
+    import pandas as pd
+
+    from sapyl import pasta as trabalho
+
+    # primeiro uso: a pasta sugerida; a planilha de casas própria (as casas falsas)
+    raiz = tmp_path / 'Documentos' / 'SAPyL'
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: raiz)
+    (tmp_path / 'outra').mkdir()
+    monkeypatch.chdir(tmp_path / 'outra')  # sem arquivos_csv/ (formato antigo)
+    raiz.mkdir(parents=True)
+    shutil.copy(projeto_tmp / 'arquivos_csv' / 'casas_legislativas.xlsx', raiz)
+    # primeiro uso (1), novo (1), digitar (1: a planilha está vazia), duas buscas, nome,
+    # todos os estados, todas as casas, sem PDFs, começar, sem autoria
+    respostas = ['1', '1', '1', 'plano diretor', 'orçamento, emenda impositiva', '']
+    respostas += ['p', '', '1', 'n', '1', 'n']
+    assert programa.main(roteiro(*respostas), cliente) == 0
+    pasta = raiz / 'p_proj'
+    topo = sorted(p.name for p in pasta.iterdir())
+    assert topo == ['dados_internos', 'p_resultado_final.csv', 'p_resultado_final.xlsx']
+    assert (raiz / 'dados_internos' / 'casas_resultado.csv').is_file()
+    assert sorted(p.name for p in raiz.iterdir()) == [
+        'LEIA-ME.txt',
+        'casas_legislativas.xlsx',
+        'dados_internos',
+        'exemplos',
+        'p_proj',
+        'palavras_chave.xlsx',
+    ]
+    assert not (raiz / 'arquivos_csv').exists()
+    final = pd.read_excel(pasta / 'p_resultado_final.xlsx', dtype=str, keep_default_na=False)
+    assert final['sapl_id'].tolist() == ['38415', '43301', '43300', '42263']
+
+    # a pessoa marca uma matéria no Excel; a atualização usa o .xlsx editado
+    final['Relevante'] = ['', 'sim', '', '']
+    final.to_excel(pasta / 'p_resultado_final.xlsx', index=False)
+    import os
+
+    os.utime(pasta / 'p_resultado_final.xlsx', (2_000_000_000, 2_000_000_000))
+    assert programa.main(roteiro(*respostas_atualizar('s', 'n')), cliente) == 0
+    [atualizado] = pasta.glob('p_resultado_final_ATUALIZADO_*.xlsx')
+    assert pd.read_excel(atualizado, dtype=str)['sapl_id'].tolist() == ['43301']
+
+    # autoria e tramitação do resultado mais recente (o .xlsx editado, datado no futuro):
+    # saída no topo, estado nos internos
+    for i in ('38415', '43301', '43300', '42263'):
+        for lista in ('autoria', 'tramitacao'):
+            sessao.responder(f'{A}api/materia/{lista}/?materia={i}', status=404)
+            sessao.responder(f'{A}materia/{i}/{lista}', texto='<p>sem tabela</p>')
+    assert programa.main(roteiro(*respostas_autoria()), cliente) == 0
+    assert (pasta / 'p_resultado_final_autoria_tramitacao.xlsx').is_file()
+    assert list((pasta / 'dados_internos').glob('*_autoria_tramitacao_estado.csv'))
+    assert not list(pasta.glob('*_estado.csv'))

@@ -47,8 +47,7 @@ def importar_casas(planilha: str | Path) -> pd.DataFrame:
     if not planilha.is_file():
         raise EntradaInvalida(
             f'Não encontrei a planilha de casas legislativas {planilha.resolve()}. '
-            'Rode o sapyl na pasta que tem a pasta arquivos_csv/ (a do repositório traz '
-            'a planilha casas_legislativas.xlsx).'
+            'Sem uma planilha própria na pasta de trabalho, o programa usa a que vem com ele.'
         )
     try:
         df = pd.read_excel(planilha)

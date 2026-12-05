@@ -14,8 +14,8 @@ from sapyl.palavras import importar_palavras, preparar_termos
 from tests.apoio import roteiro
 
 RAIZ = Path(__file__).resolve().parent.parent
-EXEMPLO = RAIZ / 'arquivos_csv' / 'exemplo_palavras_chave.csv'
-EDUCACAO = RAIZ / 'arquivos_csv' / 'exemplo_palavras_chave_educacao.csv'
+EXEMPLO = RAIZ / 'sapyl' / 'dados' / 'exemplos' / 'exemplo_palavras_chave.csv'
+EDUCACAO = RAIZ / 'sapyl' / 'dados' / 'exemplos' / 'exemplo_palavras_chave_educacao.csv'
 
 # Arquivos gerados pelo programa ou dados de pesquisa: nunca no git
 PROIBIDOS = [
@@ -77,7 +77,9 @@ def test_git_nao_guarda_dados_gerados_nem_de_pesquisa():
     arquivos = _arquivos_no_git()
     assert [p for p in PROIBIDOS if p in arquivos] == []
     assert not [p for p in arquivos if p.split('/')[0].endswith('_proj')]
-    assert {'arquivos_csv/casas_legislativas.xlsx', 'arquivos_csv/palavras_chave.xlsx'} <= arquivos
+    assert 'sapyl/dados/casas_legislativas.xlsx' in arquivos
+    # os arquivos de entrada vêm no pacote; arquivos_csv/ só existe em pastas antigas
+    assert not [p for p in arquivos if p.startswith('arquivos_csv/')]
 
 
 def test_sem_tabela_geral_nao_oferece_reaproveitar(projeto_tmp):

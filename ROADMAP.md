@@ -292,22 +292,32 @@ Spec [`specs/2026-12-05-pasta-de-trabalho/`](specs/2026-12-05-pasta-de-trabalho/
 É o primeiro passo, porque os executáveis (Fase 2e) só funcionam se o
 programa não depender de rodar dentro da pasta do código.
 
-- [ ] **Rodar o `sapyl` de qualquer pasta:** uma pasta de trabalho
+- [x] **Rodar o `sapyl` de qualquer pasta:** uma pasta de trabalho
       (`Documentos/SAPyL`), escolhida no primeiro uso e trocada pelo menu,
       com a planilha de palavras-chave pronta para preencher; pastas antigas
       com `arquivos_csv/` continuam funcionando
-- [ ] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
+- [x] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
       casas atualizada**: a de 2023 (1.404 casas) somada à lista do
-      Interlegis de 06/11/2026 (1.163), com a coluna `Fonte`
-- [ ] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
+      Interlegis de 06/11/2026 (1.163): 1.714 casas, com a coluna `Fonte`
+- [x] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
       planilha pelo menu
-- [ ] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
+- [x] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
       de resultado; as edições feitas no `.xlsx` (como a coluna `Relevante`)
       valem no modo atualização e na autoria
-- [ ] **Pasta do projeto mais limpa:** só o resultado e os PDFs no topo; o
+- [x] **Pasta do projeto mais limpa:** só o resultado e os PDFs no topo; o
       resto em `dados_internos/` (projetos antigos lidos como estão)
-- [ ] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
+- [x] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
       voltar ao menu
+
+### Revisão da governança (depois da Fase 2c)
+- [ ] Revisar a constituição (`specs/constitution.md`): incluir o princípio
+      de que o programa tem que poder ser instalado e usado por quem nunca
+      usou um terminal; dizer como a própria constituição é emendada e
+      versionada
+- [ ] Processo de versão e publicação (número da versão, tag, notas da
+      versão, o que conferir antes)
+- [ ] Manter o `AGENTS.md` (regras para agentes de IA e para quem chega ao
+      código) em dia com a constituição e o fluxo das specs
 
 ### Fase 2d: Instalar com um comando só
 - [ ] Publicar o pacote no **PyPI** (conferir se o nome `sapyl` está livre)
@@ -362,8 +372,16 @@ foi para a Fase 2c. Decidir na spec o que vai para a Fase 7.
 **Lista de casas**
 - [ ] **Conferir as duas listas de casas nos sites reais:** testar as casas
       que só estão na lista de 2023 (551) e as que só estão na do Interlegis
-      (311), e decidir quais estão desatualizadas (site fora do ar, endereço
+      (310), e decidir quais estão desatualizadas (site fora do ar, endereço
       novo, casa que saiu do SAPL)
+- [ ] **Conferir se cada casa usa o SAPL de verdade:** além de ver se o site
+      responde, fazer em cada casa uma busca bem ampla (ex.: palavras que
+      aparecem em quase toda matéria, como "projeto", "lei" ou "dispõe") e
+      olhar a data das matérias encontradas; uma casa sem matérias dos
+      últimos 3 a 5 anos está no ar, mas não alimenta o SAPL. Guardar o
+      resultado (no ar, com conteúdo recente, data da matéria mais nova) na
+      lista de casas, para avisar antes de buscar e para a página do projeto
+      (item abaixo); poucas requisições por casa, dentro do limite
 - [ ] **Testar a lista de casas** sozinha, fora de um projeto novo
 - [ ] **Lista de casas na página do projeto, com a situação de cada uma:**
       uma tabela (filtro por UF e busca pelo nome) com a casa, o município, a

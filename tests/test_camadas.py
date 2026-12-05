@@ -8,11 +8,11 @@ PACOTE = Path(__file__).resolve().parent.parent / 'sapyl'
 # De baixo para cima. Um módulo importa do próprio grupo e dos grupos anteriores.
 CAMADAS = [
     {'registro', 'colunas', 'padroes'},
-    {'cliente_http', 'estado'},
+    {'cliente_http', 'estado', 'dados', 'excel'},
     {'casas', 'palavras', 'links'},
     {'busca', 'materias', 'autoria'},
     {'tabela', 'downloads'},
-    {'projeto', 'execucao'},
+    {'projeto', 'execucao', 'pasta'},
     {'interface'},
 ]
 EXCECOES: set[tuple[str, str]] = set()

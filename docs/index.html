@@ -299,7 +299,8 @@ pip install .</code></pre>
         <strong>ativado toda vez</strong> que você abrir um terminal novo (veja abaixo). O
         <code>git clone</code> cria a pasta <code>sapyl</code> dentro da pasta em que o terminal
         está. Para atualizar: <code>git pull</code> e <code>pip install .</code> de novo, na
-        pasta do SAPyL.</p>
+        pasta do SAPyL. Os seus projetos ficam em outra pasta (a pasta de trabalho, abaixo) e
+        não se perdem.</p>
     </section>
 
     <section class="secao" id="usar" aria-labelledby="titulo-usar">
@@ -307,13 +308,33 @@ pip install .</code></pre>
 
       <ol class="passos">
         <li>
+          <h3>Rode o programa</h3>
+          <p>Toda vez que for usar: abra o terminal, ative o ambiente e rode
+            <code>sapyl</code> (em qualquer pasta).</p>
+          <pre><code>source ~/sapyl/.venv/bin/activate          # Linux e macOS
+&amp; $HOME\sapyl\.venv\Scripts\Activate.ps1    # Windows (PowerShell)
+sapyl</code></pre>
+          <p>Se aparecer <em>“command not found”</em> ou <em>“o termo 'sapyl' não é
+            reconhecido”</em>, o ambiente não está ativado.</p>
+          <p>No primeiro uso, o SAPyL sugere uma <strong>pasta de trabalho</strong>,
+            <code>Documentos/SAPyL</code>, onde ficam a planilha de palavras-chave e os seus
+            projetos. Dá para escolher outra e trocar depois pelo menu.</p>
+          <p>Ele mostra um menu no terminal; escolha com as setas e <kbd>Enter</kbd>:</p>
+          <ul class="menu-programa">
+            <li>Novo projeto</li>
+            <li>Retomar um projeto (da lista, com a situação de cada um)</li>
+            <li>Atualizar um projeto (raspa de novo as matérias do resultado)</li>
+            <li>Autoria e tramitação (acrescenta autores e o último trâmite)</li>
+            <li>Pasta de trabalho, Ajuda e Sair</li>
+          </ul>
+        </li>
+        <li>
           <h3>Escolha as palavras-chave</h3>
-          <p>Crie <code>arquivos_csv/palavras_chave.csv</code> com uma coluna <code>Palavras</code>.
-            Cada linha é uma busca. Há um exemplo pronto em
-            <code>arquivos_csv/exemplo_palavras_chave.csv</code>.</p>
-          <pre><code>Palavras
-plano diretor
-"orçamento, emenda impositiva"
+          <p>Em <em>Novo projeto</em>, <strong>digite as palavras</strong> no programa, uma
+            busca por linha, ou preencha a planilha <code>palavras_chave.xlsx</code> da pasta de
+            trabalho (coluna <code>Palavras</code>; o programa abre a planilha para você).</p>
+          <pre><code>plano diretor
+orçamento, emenda impositiva
 saneamento básico
 saneamento basico</code></pre>
           <ul class="dicas">
@@ -329,26 +350,8 @@ saneamento basico</code></pre>
           </div>
         </li>
         <li>
-          <h3>Rode o programa</h3>
-          <p>Toda vez que for usar: abra o terminal, entre na pasta do SAPyL e ative o
-            ambiente.</p>
-          <pre><code>cd sapyl
-source .venv/bin/activate      # Linux e macOS
-.venv\Scripts\Activate.ps1     # Windows (PowerShell)</code></pre>
-          <p>Com o ambiente ativado, a linha do terminal começa com <code>(.venv)</code>. Então:</p>
-          <pre><code>sapyl</code></pre>
-          <p>Se aparecer <em>“command not found”</em> ou <em>“o termo 'sapyl' não é
-            reconhecido”</em>, o ambiente não está ativado ou você está fora da pasta do
-            SAPyL.</p>
-          <p>Ele mostra um menu no terminal; escolha com as setas e <kbd>Enter</kbd>:</p>
-          <ul class="menu-programa">
-            <li>Novo projeto</li>
-            <li>Retomar um projeto (da lista, com a situação de cada um)</li>
-            <li>Atualizar um projeto (raspa de novo as matérias do resultado)</li>
-            <li>Autoria e tramitação (acrescenta autores e o último trâmite)</li>
-            <li>Ajuda e Sair</li>
-          </ul>
-          <p>Num projeto novo, ele mostra as suas palavras-chave, pede um nome, os estados
+          <h3>Responda às perguntas</h3>
+          <p>Depois das palavras-chave, ele pede um nome, os estados
             (marcados numa lista) e se é para baixar os PDFs. Toda pergunta tem
             <em>← Voltar</em>, que volta uma pergunta sem perder as respostas. Antes de começar,
             um resumo do que vai ser feito: começar, voltar ou cancelar. Durante a execução, um
@@ -356,9 +359,12 @@ source .venv/bin/activate      # Linux e macOS
         </li>
         <li>
           <h3>Abra o resultado</h3>
-          <p>Tudo fica na pasta <code>&lt;nome&gt;_proj/</code>. A planilha é
-            <code>&lt;nome&gt;_resultado_final.csv</code>; os PDFs ficam em
-            <code>downloads/</code> e o registro de cada execução em <code>logs/</code>.</p>
+          <p>No fim, o programa oferece abrir a planilha ou a pasta. Tudo fica em
+            <code>&lt;nome&gt;_proj/</code>, na pasta de trabalho. A planilha é
+            <code>&lt;nome&gt;_resultado_final.xlsx</code>, que abre direito no Excel e no
+            LibreOffice (há também um <code>.csv</code> com o mesmo conteúdo); os PDFs ficam em
+            <code>downloads/</code>. O resto (progresso, registros) fica em
+            <code>dados_internos/</code>.</p>
         </li>
       </ol>
 

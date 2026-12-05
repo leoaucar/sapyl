@@ -12,9 +12,11 @@ Current stack, and what is planned for later specs. Changing anything in
 | HTTP            | `requests` (+ `urllib3`, bundled)        | One client per run, in `sapyl/cliente_http.py` only; one `Session` per thread |
 | Concurrency     | Threads: `concurrent.futures.ThreadPoolExecutor`, `threading` | One house per worker (`sapyl/execucao.py`); limits shared in the client under one lock |
 | HTML parsing    | `beautifulsoup4` with `html.parser`      | Explicit parser, no extra dependency       |
-| Tables / output | `pandas` (≥ 2.1, works with 3.x), CSV    | `openpyxl` for reading `.xlsx` inputs      |
+| Tables / output | `pandas` (≥ 2.1, works with 3.x), CSV + `.xlsx` | `openpyxl` reads `.xlsx` inputs and writes an `.xlsx` next to every result CSV (`sapyl/excel.py`, write-only mode) |
 | Project storage | CSV (append-only state), JSON (`config.json`, `cache.json`) | Atomic writes for JSON (temp file + rename) |
-| Logging         | `logging` (standard library)             | Terminal + one file per run in `<projeto>/logs/` |
+| Logging         | `logging` (standard library)             | Terminal + one file per run in `<projeto>/dados_internos/logs/` (old projects: `<projeto>/logs/`) |
+| Work folder     | `sapyl/pasta.py`, standard library only  | Default `<Documents>/SAPyL`; per-user settings JSON (`~/.config/sapyl`, `~/Library/Application Support/sapyl`, `%APPDATA%\sapyl`; `SAPYL_CONFIG`); `SAPYL_PASTA`; folders with `arquivos_csv/` keep the old layout |
+| Packaged data   | `sapyl/dados/` (setuptools package-data) | House list (1,714 houses, 2023 + Interlegis 2026-11) and keyword examples |
 | Interface       | Interactive terminal: arrow-key menus with `questionary` (MIT, on `prompt_toolkit`, BSD-3); live status and panels with `rich` (MIT) | Numbered prompts (`input()`) when not a TTY or with `SAPYL_MENUS=0`; only `interface/` imports them (checked in `test_camadas.py`); config/CLI in Phase 7; only `--version` today |
 | Tests           | `pytest` (dev extra)                     | Offline; fixtures under `tests/fixtures/`; AST checks for layers, column lists and type hints |
 | Coverage        | `pytest-cov` (dev extra)                 | Report only, no threshold (≥ 95 % expected) |
@@ -30,20 +32,24 @@ ones below (checked by `tests/test_camadas.py`):
 
 1. `registro` (log, summaries), `colunas` (every column list and state stage),
    `padroes` (every limit and default, `paralelo` check)
-2. `cliente_http` (rate limit, retries), `estado` (state file, `Cache`)
+2. `cliente_http` (rate limit, retries), `estado` (state file, `Cache`),
+   `dados` (packaged files), `excel` (`.xlsx` tables)
 3. `casas`, `palavras`, `links` (keys, canonical links, search pages)
 4. `busca`, `materias/` (`api`, `html`, `valores`, `Fontes`), `autoria`
 5. `tabela` (final table, extra columns, `Relevante`), `downloads`
-6. `projeto` (paths of `<nome>_proj/`), `execucao` (`por_casa`: worker pool,
-   Ctrl+C, progress line)
+6. `projeto` (paths of `<nome>_proj/`, `dados_internos/`), `execucao`
+   (`por_casa`: worker pool, Ctrl+C, progress line), `pasta` (work folder,
+   user settings, opening files)
 7. `interface/` (`perguntas`: menus and numbered prompts; `entrada`: project choosers;
    `principal`: menu, flows, `executar()`)
 
 ## Target system
 
 - **SAPL** (Interlegis) instances, one per legislative house, list in
-  `arquivos_csv/casas_legislativas.xlsx` (1 404 houses; about a third do not
-  resolve in DNS).
+  `sapyl/dados/casas_legislativas.xlsx` (1 714 houses since v0.5.0: the 2023
+  list of 1 404, about a third of which did not resolve in DNS, merged with
+  the Interlegis export of 2026-11-06; which entries are outdated is checked
+  in ROADMAP Phase 2g).
 - **Shared servers.** Almost every working house resolves to the same
   Interlegis address (`201.54.51.178`, a few to `.179`; DNS check on
   2026-10-27). The client therefore also limits each server (IP), summed over

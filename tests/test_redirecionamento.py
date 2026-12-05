@@ -158,5 +158,5 @@ def test_projeto_com_casa_que_redireciona(projeto_tmp, cliente, sessao):
     assert final['Link Casa'].tolist() == [ANTIGO, ANTIGO]
     assert final['Link Materia'].tolist() == [ANTIGO + 'materia/38415', ANTIGO + 'materia/43301']
     assert set(final['status']) == {'ok'}
-    tabela = cl.ler_tabela_casas(projeto_tmp / 'r_proj' / 'casas_resultado.csv')
+    tabela = cl.ler_tabela_casas(projeto_tmp / 'r_proj' / 'dados_internos' / 'casas_resultado.csv')
     assert tabela['url_final'].tolist() == [NOVO]

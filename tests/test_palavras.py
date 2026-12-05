@@ -26,7 +26,7 @@ def test_sem_arquivo_diz_onde_procurou(tmp_path):
     texto = str(erro.value)
     assert 'palavras_chave.csv' in texto and 'palavras_chave.xlsx' in texto
     assert str((tmp_path / 'arquivos_csv').resolve()) in texto
-    assert 'coluna chamada Palavras' in texto and 'exemplo_palavras_chave.csv' in texto
+    assert 'coluna chamada Palavras' in texto and 'exemplos/' in texto
 
 
 def test_sem_a_coluna_palavras(tmp_path):

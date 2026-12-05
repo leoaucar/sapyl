@@ -100,7 +100,9 @@ def _rodar(raiz, nome, casas_ao_mesmo_tempo, monkeypatch, respostas=None):
 
 
 def _estado(pasta, nome):
-    with open(pasta / f'{nome}_estado.csv', encoding='utf-8', newline='') as arquivo:
+    with open(
+        pasta / 'dados_internos' / f'{nome}_estado.csv', encoding='utf-8', newline=''
+    ) as arquivo:
         return Counter(
             (linha['etapa'], linha['chave'], linha['status'], linha['erro'])
             for linha in csv.DictReader(arquivo)
@@ -135,8 +137,8 @@ def test_uma_e_oito_casas_ao_mesmo_tempo_dao_os_mesmos_arquivos(raiz, monkeypatc
     ]
     assert _estado(oito, 'oito') == _estado(um, 'um')
     assert _downloads(oito) == _downloads(um)
-    assert (oito / 'oito_links_totais.csv').read_bytes() == (
-        um / 'um_links_totais.csv'
+    assert (oito / 'dados_internos' / 'oito_links_totais.csv').read_bytes() == (
+        um / 'dados_internos' / 'um_links_totais.csv'
     ).read_bytes()
 
     por_chave = final_um.assign(k=final_um['Link Casa'] + final_um['sapl_id']).set_index('k')
@@ -169,7 +171,9 @@ def test_interrompida_com_oito_e_retomada_da_o_mesmo_resultado(raiz, monkeypatch
         k for (e, k, st, _), n in _estado(pasta, 'partes').items() if e == 'materia' and st == 'ok'
     }
     assert ok_antes
-    assert not (pasta / 'partes_links_totais.csv').exists()  # refeita na retomada
+    assert not (
+        pasta / 'dados_internos' / 'partes_links_totais.csv'
+    ).exists()  # refeita na retomada
     monkeypatch.setattr(materias, 'raspar_materia', original)
     # a lista de projetos, do mais recente: partes (o interrompido), inteira
     codigo, sessao, _ = _rodar(raiz, 'partes', 8, monkeypatch, respostas_retomar('1'))
@@ -222,7 +226,7 @@ def test_autoria_interrompida_com_oito_e_retomada(raiz, monkeypatch):
     assert _rodar(raiz, 'p', 8, monkeypatch, respostas_autoria())[0] == 0
     saida = raiz / 'p_proj' / 'p_resultado_final_autoria_tramitacao.csv'
     inteira = ler_final(saida)
-    for arquivo in (raiz / 'p_proj').glob('p_resultado_final_autoria_tramitacao*'):
+    for arquivo in (raiz / 'p_proj').rglob('p_resultado_final_autoria_tramitacao*'):
         arquivo.unlink()
 
     original, chamadas, trava = autoria.raspar_autoria, [], threading.Lock()
