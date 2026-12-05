@@ -4,15 +4,15 @@
 - Branch `spec/2026-12-05-governanca`; one commit per task (message in
   Portuguese, starting with the task id).
 
-- [ ] **T01 Constitution 1.1.0** (FR-1–FR-5): header, §2, §7, new §8–§10,
+- [x] **T01 Constitution 1.1.0** (FR-1–FR-5): header, §2, §7, new §8–§10,
       amendment log with 1.0.0 and 1.1.0.
-- [ ] **T02 Release process and changelog** (FR-6, FR-7, FR-9):
+- [x] **T02 Release process and changelog** (FR-6, FR-7, FR-9):
       `specs/release-process.md`; `CHANGELOG.md` with "Não lançado",
       0.5.0, 0.4.0, 0.3.0, 0.2.0 and "Antes da 0.2.0"; README "Versões".
-- [ ] **T03 Checks** (FR-11): `tests/test_governanca.py` (changelog ↔
+- [x] **T03 Checks** (FR-11): `tests/test_governanca.py` (changelog ↔
       version, AGENTS.md layers ↔ `CAMADAS`, constitution version ↔ log);
       each check made to fail once by hand.
-- [ ] **T04 AGENTS.md and drift** (FR-10, FR-12): tracks, releases,
+- [x] **T04 AGENTS.md and drift** (FR-10, FR-12): tracks, releases,
       amendments, sync rule; `tech-stack.md` planned table; ROADMAP items
       ticked; private `CLAUDE.md` updated (not committed).
 - [ ] **T05 Validation** ([validation.md](validation.md)); after the merge,

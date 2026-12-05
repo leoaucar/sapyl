@@ -1,7 +1,7 @@
 # Validation: Governance review
 
 - **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-- **Status:** Planned
+- **Status:** Passed before the merge (2026-12-05); R1 after the merge
 
 ## 1. Automated
 
@@ -30,4 +30,20 @@
 
 ## 4. Results
 
-To be filled during validation.
+### Before the merge (2026-12-05)
+
+| Id | Result |
+|----|--------|
+| A1 | OK: 517 passed (3 new in `test_governanca.py`) |
+| A2 | OK: ruff clean |
+| A3 | OK: CI run 47566722105 on the branch green |
+| A4 | OK: changelog top changed to 0.4.9 → "sapyl/__init__.py diz 0.5.0, o CHANGELOG.md começa em 0.4.9"; `tabela/downloads` changed to `tabela` in AGENTS.md → layer lists differ; constitution header 1.2.0 → "cabeçalho 1.2.0, última emenda registrada 1.1.0"; all restored |
+| V1 | OK: §8 (now / from executables, who the person is), §9 (approval, MAJOR/MINOR/PATCH, log, sync), §10 (three tracks with paths), §2 server ceiling, §7 shortened; header 1.1.0; log 1.0.0, 1.1.0 |
+| V2 | OK: `git diff --stat main...` touches only AGENTS.md, CHANGELOG.md, README.md, ROADMAP.md, specs/ and tests/test_governanca.py; `sapyl --version` → 0.5.0 |
+| V3 | OK: tech-stack lists PyPI + `uv` under 2d and executables under 2e; the constitution's "35 per site" is followed by the per-server ceiling |
+| V4 | OK: AGENTS.md tracks, release steps, amendment and sync rules match the constitution and `release-process.md`; private CLAUDE.md updated the same way |
+| V5 | Entries written from the merge commits, specs and ROADMAP; the maintainer reads them before R1 |
+
+### After the merge
+
+R1 pending the maintainer's go-ahead.

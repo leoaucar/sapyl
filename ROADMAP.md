@@ -310,14 +310,20 @@ programa não depender de rodar dentro da pasta do código.
       voltar ao menu
 
 ### Revisão da governança (depois da Fase 2c)
-- [ ] Revisar a constituição (`specs/constitution.md`): incluir o princípio
+- [x] Revisar a constituição (`specs/constitution.md`): incluir o princípio
       de que o programa tem que poder ser instalado e usado por quem nunca
       usou um terminal; dizer como a própria constituição é emendada e
       versionada
-- [ ] Processo de versão e publicação (número da versão, tag, notas da
+- [x] Processo de versão e publicação (número da versão, tag, notas da
       versão, o que conferir antes)
-- [ ] Manter o `AGENTS.md` (regras para agentes de IA e para quem chega ao
+- [x] Manter o `AGENTS.md` (regras para agentes de IA e para quem chega ao
       código) em dia com a constituição e o fluxo das specs
+
+> **Situação:** concluída em 05/12/2026 (spec
+> [`specs/2026-12-05-governanca/`](specs/2026-12-05-governanca/)):
+> constituição 1.1.0, três trilhas de mudança (spec, correção, leve),
+> [`specs/release-process.md`](specs/release-process.md) e
+> [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Fase 2d: Instalar com um comando só
 - [ ] Publicar o pacote no **PyPI** (conferir se o nome `sapyl` está livre)
