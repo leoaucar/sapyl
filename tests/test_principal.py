@@ -123,8 +123,9 @@ def test_modo_atualizacao(projeto_tmp, cliente, sessao, sapl):
         'teste_estado',
         'teste_materias_legislativas',
         'teste_resultado_final',
+        'teste_resultado_final',  # .csv e .xlsx
     ]
-    final = ler_final(next(pasta.glob('teste_resultado_final_ATUALIZADO_*')))
+    final = ler_final(next(pasta.glob('teste_resultado_final_ATUALIZADO_*.csv')))
     assert final['sapl_id'].tolist() == ['38415', '43301', '43300', '42263']
     assert not any('/sistema/search/' in u for u in sessao.pedidos)
 

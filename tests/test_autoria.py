@@ -274,3 +274,28 @@ def test_planilha_sem_link_materia(tmp_path, cliente):
     caminho.write_text('Titulo\na\n', encoding='utf-8')
     with pytest.raises(ValueError, match='Link Materia'):
         at.processar(caminho, cliente)
+
+
+def test_entrada_xlsx_saida_com_xlsx_e_internos_em_outra_pasta(tmp_path, cliente, sessao):
+    csv = _entrada(tmp_path, [AL + 'materia/15951'])
+    entrada = tmp_path / 'resultado.xlsx'
+    pd.read_csv(csv, dtype=str).to_excel(entrada, index=False)
+    csv.unlink()
+    internos = tmp_path / 'dados_internos'
+    _sem_api(sessao, AL, '15951')
+    _responder_html(sessao, AL, '15951')
+    saida, contagens = at.processar(entrada, cliente, internos=internos)
+    assert saida == tmp_path / 'resultado_autoria_tramitacao.csv'
+    assert (tmp_path / 'resultado_autoria_tramitacao.xlsx').is_file()
+    assert (internos / 'resultado_autoria_tramitacao_estado.csv').is_file()
+    assert (internos / 'resultado_autoria_tramitacao_parcial.csv').is_file()
+    assert not (tmp_path / 'resultado_autoria_tramitacao_estado.csv').exists()
+    assert contagens == {'ok': 1}
+
+
+def test_estado_antigo_ao_lado_da_entrada_continua_sendo_usado(tmp_path):
+    entrada = tmp_path / 'r.csv'
+    (tmp_path / 'r_autoria_tramitacao_estado.csv').write_text('x', encoding='utf-8')
+    saida, parcial, estado = at.arquivos_de_saida(entrada, tmp_path / 'dados_internos')
+    assert estado == tmp_path / 'r_autoria_tramitacao_estado.csv'
+    assert parcial == tmp_path / 'r_autoria_tramitacao_parcial.csv'

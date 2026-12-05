@@ -23,7 +23,7 @@ Rules for every task (same as earlier specs):
   - `test_camadas.py` (new groups), `test_dados.py`,
     `test_dados_repositorio.py` paths; CI `instalacao` job reads the packaged
     spreadsheet from `/tmp`.
-- [ ] **T02 Excel tables** (FR-14 to FR-17; plan §5)
+- [x] **T02 Excel tables** (FR-14 to FR-17; plan §5)
   - `sapyl/excel.py`: `gravar_xlsx`, `gravar_tabela`, `ler_tabela`,
     `mais_recente`, `caminho_xlsx`; formula-looking values as text.
   - `tabela.salvar_final/ler_final`, `autoria.processar` use it.

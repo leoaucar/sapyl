@@ -6,6 +6,7 @@ import pandas as pd
 
 from sapyl.colunas import COLUNAS_FINAIS, COLUNAS_MATERIAS, Linha
 from sapyl.estado import ler_csv
+from sapyl.excel import gravar_tabela, ler_tabela
 from sapyl.links import chave, normalizar_link
 from sapyl.materias import linha_vazia
 
@@ -34,14 +35,17 @@ def montar_final(arquivo_materias: str | Path, links: list[Linha]) -> pd.DataFra
     return pd.DataFrame(linhas, columns=COLUNAS_FINAIS)
 
 
-def salvar_final(tabela: pd.DataFrame, caminho: str | Path) -> None:
-    """Grava a tabela final, sem coluna de índice."""
-    tabela.to_csv(caminho, index=False)
+def salvar_final(tabela: pd.DataFrame, caminho: str | Path) -> str | None:
+    """Grava a tabela final em CSV (sem índice) e em `.xlsx` ao lado.
+
+    Devolve o aviso do `.xlsx` (não gravado, células cortadas) ou None.
+    """
+    return gravar_tabela(tabela, caminho)
 
 
 def ler_final(caminho: str | Path) -> pd.DataFrame:
-    """Lê uma tabela final (nova ou de versões antigas, com coluna de índice)."""
-    tabela = pd.read_csv(caminho, dtype=str, keep_default_na=False)
+    """Lê uma tabela final `.csv` ou `.xlsx` (nova ou de versões antigas, com índice)."""
+    tabela = ler_tabela(caminho)
     return tabela.drop(columns=[c for c in tabela.columns if c.startswith('Unnamed')])
 
 

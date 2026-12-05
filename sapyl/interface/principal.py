@@ -169,6 +169,11 @@ def mensagem_interrompido(contexto: Contexto) -> str:
 log = registro.logger()
 
 
+def _avisar(aviso: str | None) -> None:
+    if aviso:
+        log.warning(aviso)
+
+
 def _pasta_csv(raiz: str | Path) -> Path:
     return Path(raiz) / 'arquivos_csv'
 
@@ -624,7 +629,7 @@ def executar_projeto(
         final = montar_final(projeto.materias, links)
         if config['downloads']:
             final = preencher_downloads(final, estado, str(projeto.downloads))
-        salvar_final(final, projeto.final)
+        _avisar(salvar_final(final, projeto.final))
         buscas = [
             (casa, estado.status(ETAPA_BUSCA, chave_busca(casa, p)) or 'não feita')
             for casa in ativas
@@ -754,7 +759,7 @@ def executar_atualizacao(
         final = montar_final(projeto.materias, links)
         if downloads:
             final = preencher_downloads(final, estado, str(projeto.downloads))
-        salvar_final(juntar_colunas_extras(final, tabela), projeto.final)
+        _avisar(salvar_final(juntar_colunas_extras(final, tabela), projeto.final))
         contexto.resultado = (projeto.final, base)
         return registro.resumo(
             estado,
