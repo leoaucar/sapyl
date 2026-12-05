@@ -1,0 +1,97 @@
+name: publicar
+
+# Constrói o pacote e publica no PyPI com Trusted Publishing (sem token).
+# - Release publicada no GitHub: confere a tag com a versão e publica no PyPI.
+# - Rodado à mão: publica uma versão de ensaio (<versão>.dev<número>) no TestPyPI.
+# Antes do primeiro uso: "pending publisher" no pypi.org e no test.pypi.org
+# (workflow publicar.yml, ambientes pypi e testpypi) e os dois ambientes no
+# GitHub (veja specs/release-process.md).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      destino:
+        description: Onde publicar (à mão, só o TestPyPI)
+        type: choice
+        options: [testpypi]
+        default: testpypi
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    # Sem permissão de OIDC: quem constrói não pode publicar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # O setup-uv não publica mais a tag da versão maior; fixado pelo commit
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Conferir a versão com a tag
+        if: github.event_name == 'release'
+        run: |
+          VERSAO="$(sed -n "s/^__version__ = '\(.*\)'$/\1/p" sapyl/__init__.py)"
+          echo "tag: ${GITHUB_REF_NAME}  sapyl/__init__.py: ${VERSAO}"
+          test "${GITHUB_REF_NAME}" = "v${VERSAO}"
+      - name: Versão de ensaio para o TestPyPI
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          sed -i "s/^__version__ = '\(.*\)'$/__version__ = '\1.dev${GITHUB_RUN_NUMBER}'/" sapyl/__init__.py
+          grep "^__version__ = '.*\.dev${GITHUB_RUN_NUMBER}'$" sapyl/__init__.py
+      - name: Construir sdist e wheel
+        run: uv build
+      - name: twine check --strict
+        run: uvx twine check --strict dist/*
+      - name: A sdist não leva tests/, specs/ nem docs/
+        run: |
+          tar tzf dist/*.tar.gz
+          if tar tzf dist/*.tar.gz | grep -E '^[^/]+/(tests|specs|docs)/'; then
+            echo "A sdist não deveria ter estes arquivos"; exit 1
+          fi
+      - name: Instalar como no README e conferir o comando
+        run: |
+          uv tool install --python 3.12 dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$(uv tool dir --bin)/sapyl" --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacote
+          path: dist/
+          if-no-files-found: error
+
+  pypi:
+    if: github.event_name == 'release'
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/sapyl
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pacote
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/sapyl
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pacote
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
