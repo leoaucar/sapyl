@@ -45,6 +45,10 @@ version = { attr = "sapyl.__version__" }
 [tool.setuptools.packages.find]
 include = ["sapyl*"]
 
+# Planilha de casas e exemplos de palavras-chave (sapyl/dados)
+[tool.setuptools.package-data]
+sapyl = ["dados/*.xlsx", "dados/exemplos/*.csv"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

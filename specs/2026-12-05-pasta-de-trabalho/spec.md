@@ -165,8 +165,8 @@ they use the program:
 - FR-9a. **Updated house list.** The packaged spreadsheet is the **union**
   of the 2023 list (1,404 houses, `arquivos_csv/casas_legislativas.xlsx`) and
   the Interlegis export of 2026-11-06 given by the user (1,163 SAPL services),
-  matched by URL (lower case, without the trailing `/`): 853 in both, 311 only
-  in the new list, 551 only in the old one: **1,715 houses**. Columns:
+  matched by URL (lower case, without the trailing `/`): 853 in both, 310 only
+  in the new list, 551 only in the old one: **1,714 houses**. Columns:
   `Casa Legislativa`, `Município` (old list only), `UF`, `URL do serviço`,
   `Fonte` (`2023`, `2026-11` or `2023 e 2026-11`). For houses in both lists
   the new list's name and URL win. Rows without URL or UF (one blank row in

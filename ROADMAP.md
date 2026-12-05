@@ -298,7 +298,7 @@ programa não depender de rodar dentro da pasta do código.
       com `arquivos_csv/` continuam funcionando
 - [ ] **Planilha de casas e exemplos dentro do pacote**, com a **lista de
       casas atualizada**: a de 2023 (1.404 casas) somada à lista do
-      Interlegis de 06/11/2026 (1.163), com a coluna `Fonte`
+      Interlegis de 06/11/2026 (1.163): 1.714 casas, com a coluna `Fonte`
 - [ ] **Digitar as palavras-chave no programa**, além da planilha, e abrir a
       planilha pelo menu
 - [ ] **Planilha que o Excel abre direito:** um `.xlsx` ao lado de cada CSV
@@ -362,7 +362,7 @@ foi para a Fase 2c. Decidir na spec o que vai para a Fase 7.
 **Lista de casas**
 - [ ] **Conferir as duas listas de casas nos sites reais:** testar as casas
       que só estão na lista de 2023 (551) e as que só estão na do Interlegis
-      (311), e decidir quais estão desatualizadas (site fora do ar, endereço
+      (310), e decidir quais estão desatualizadas (site fora do ar, endereço
       novo, casa que saiu do SAPL)
 - [ ] **Testar a lista de casas** sozinha, fora de um projeto novo
 - [ ] **Lista de casas na página do projeto, com a situação de cada uma:**

@@ -44,3 +44,4 @@ jobs:
         run: |
           /tmp/limpo/bin/sapyl --version
           /tmp/limpo/bin/python -m sapyl --version
+          /tmp/limpo/bin/python -c "from sapyl.casas import importar_casas; from sapyl.dados import planilha_casas, exemplos; print(len(importar_casas(planilha_casas())), 'casas'); assert len(exemplos()) == 2"

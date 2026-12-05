@@ -13,7 +13,7 @@ Rules for every task (same as earlier specs):
 
 ## Phase A: Foundations
 
-- [ ] **T01 Packaged data and updated house list** (FR-9, FR-9a, FR-10; plan §3)
+- [x] **T01 Packaged data and updated house list** (FR-9, FR-9a, FR-10; plan §3)
   - `git mv` the examples to `sapyl/dados/exemplos/`; `sapyl/dados/__init__.py`
     with `planilha_casas()` and `exemplos()`; package-data in `pyproject.toml`.
   - `ferramentas/juntar_casas.py` + the user's export; build
