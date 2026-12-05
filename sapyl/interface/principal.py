@@ -60,6 +60,7 @@ from sapyl.colunas import (
 )
 from sapyl.downloads import baixar_da_casa, preencher_downloads
 from sapyl.estado import ArquivoCSV, Cache, Estado
+from sapyl.excel import caminho_xlsx, ler_tabela
 from sapyl.interface import ajuda, status
 from sapyl.interface.entrada import (
     MOTIVO_SEM_TROCA,
@@ -149,6 +150,8 @@ class Contexto:
     tela: status.Tela = field(default_factory=status.Tela)
     # resultado final da execução e o projeto dele (para oferecer a autoria, FR-21a)
     resultado: tuple[Path, gp.Projeto] | None = None
+    # a planilha para abrir no fim (o .xlsx, se foi gravado; FR-18, FR-22)
+    saida: Path | None = None
 
 
 def como_retomar(modo: str | None, nome: str) -> str:
@@ -171,6 +174,12 @@ def mensagem_interrompido(contexto: Contexto) -> str:
 
 
 log = registro.logger()
+
+
+def para_abrir(csv: Path) -> Path:
+    """O `.xlsx` ao lado do CSV, se foi gravado; senão o próprio CSV."""
+    xlsx = caminho_xlsx(csv)
+    return xlsx if xlsx.is_file() else csv
 
 
 def _avisar(aviso: str | None) -> None:
@@ -642,7 +651,7 @@ def executar_projeto(
         return registro.resumo(
             estado,
             links,
-            projeto.final,
+            para_abrir(projeto.final),
             buscas=buscas,
             casas_inativas=int((~casas['ativa']).sum()),
             downloads=config['downloads'],
@@ -767,10 +776,11 @@ def executar_atualizacao(
             final = preencher_downloads(final, estado, str(projeto.downloads))
         _avisar(salvar_final(juntar_colunas_extras(final, tabela), projeto.final))
         contexto.resultado = (projeto.final, base)
+        contexto.saida = para_abrir(projeto.final)
         return registro.resumo(
             estado,
             links,
-            projeto.final,
+            contexto.saida,
             downloads=downloads,
             execucao=sobre_a_execucao(cliente, paralelo, inicio),
             como_retomar=como_retomar('atualizar', base.nome),
@@ -780,8 +790,9 @@ def executar_atualizacao(
 
 
 def _linhas_do_csv(caminho: Path) -> int:
+    """Quantas linhas tem a planilha (.csv ou .xlsx); 0 se não dá para ler."""
     try:
-        return len(pd.read_csv(caminho, usecols=COLUNAS_ORIGEM[:1], dtype=str))
+        return len(ler_tabela(caminho))
     except (ValueError, OSError):
         return 0
 
@@ -852,9 +863,10 @@ def executar_autoria(
         )
         internos = projeto.internos if projeto is not None else None
         saida, contagens = autoria.processar(planilha, cliente, fontes, mapear, internos)
+    contexto.saida = para_abrir(saida)
     return registro.resumo_autoria(
         contagens,
-        saida,
+        contexto.saida,
         execucao=sobre_a_execucao(cliente, paralelo, inicio),
         como_retomar=como_retomar('autoria', contexto.nome),
     )
@@ -870,6 +882,7 @@ def _executar_e_resumir(
     log.debug('Buscando os termos: %s', '; '.join(descrever(p) for p in config['palavras']))
     texto = executar_projeto(projeto, config, cliente, raiz, contexto.tela)
     contexto.resultado = (projeto.final, projeto)
+    contexto.saida = para_abrir(projeto.final)
     return texto
 
 
@@ -1072,6 +1085,33 @@ def menu_da_pasta(
         return pt
 
 
+PERGUNTA_DEPOIS = 'E agora?'
+
+
+def depois_da_execucao(
+    perguntas: Perguntas, planilha: Path | None, abrir: Callable[[Path], bool] = trabalho.abrir
+) -> str:
+    """Depois de uma execução (FR-22): abrir a planilha ou a pasta, voltar ao menu ou sair.
+
+    Abrir não encerra a pergunta. Devolve `menu` ou `sair`.
+    """
+    while True:
+        opcoes = []
+        if planilha is not None:
+            opcoes += [
+                Opcao(f'Abrir a planilha do resultado ({planilha.name})', 'planilha'),
+                Opcao('Abrir a pasta do resultado', 'pasta'),
+            ]
+        opcoes += [Opcao('Voltar ao menu principal', 'menu'), Opcao('Sair', 'sair')]
+        escolha = perguntas.escolher(PERGUNTA_DEPOIS, opcoes)
+        if escolha in ('menu', 'sair'):
+            return escolha
+        assert planilha is not None
+        alvo = planilha if escolha == 'planilha' else planilha.parent
+        if not abrir(alvo):
+            perguntas.mostrar(f'Não consegui abrir. Abra por fora: {alvo}')
+
+
 def _menu(
     raiz: trabalho.PastaDeTrabalho,
     cliente: ClienteSAPL,
@@ -1100,7 +1140,14 @@ def _menu(
         if texto is not None:
             tela.resumo(texto)
             oferecer_autoria(raiz, cliente, perguntas, contexto, atual)
-            return 0
+            # Nos menus com as setas, a pessoa abre o resultado e pode continuar;
+            # nas perguntas numeradas (scripts, testes), o programa termina aqui
+            if not isinstance(perguntas, PerguntasMenu):
+                return 0
+            planilha = atual[0].saida or contexto.saida
+            if depois_da_execucao(perguntas, planilha) == 'sair':
+                return 0
+            continue
         if contexto.cancelado:
             perguntas.mostrar(MENSAGEM_CANCELADO)
             return 0

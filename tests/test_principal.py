@@ -671,9 +671,12 @@ def test_modo_menus_painel_e_resumo_num_quadro(projeto_tmp, cliente, sessao, sap
     from rich.console import Console
 
     console = Console(record=True, width=120, file=io.StringIO(), force_terminal=True)
-    menus = _MenusComRoteiro(roteiro(*NOVO), console)
+    ler = roteiro(*NOVO, '4')  # no fim, "E agora?": 4 sair
+    menus = _MenusComRoteiro(ler, console)
     monkeypatch.setattr(programa, 'criar_perguntas', lambda entrada: menus)
     assert programa.main(input, cliente, projeto_tmp) == 0
+    assert ler.perguntas[-1].startswith('E agora?')
+    assert 'teste_resultado_final.xlsx' in ler.perguntas[-1]
     texto = console.export_text()
     assert '✓ sapl.a.ac.leg.br: 2 buscas, 4 matérias (2 com erro), 2 PDFs' in texto
     assert '╭' in texto and 'Resumo (SAPyL' in texto
@@ -910,3 +913,47 @@ def test_projeto_com_palavras_digitadas_grava_a_origem_e_nao_avisa(
     with caplog.at_level(logging.WARNING, logger='sapyl'):
         assert programa.main(roteiro(*RETOMAR), cliente, projeto_tmp) == 0
     assert not any('palavras-chave mudou' in r.getMessage() for r in caplog.records)
+
+
+# --- Depois da execução: abrir a planilha ou a pasta (FR-18, FR-22, FR-23) ----
+
+
+def test_depois_da_execucao_abre_e_continua(tmp_path, capsys):
+    planilha = tmp_path / 'p_proj' / 'p_resultado_final.xlsx'
+    abertas = []
+    ler = roteiro('1', '2', '3')  # planilha, pasta, voltar ao menu
+    escolha = programa.depois_da_execucao(
+        PerguntasTexto(ler), planilha, lambda c: abertas.append(c) or len(abertas) == 1
+    )
+    assert escolha == 'menu'
+    assert abertas == [planilha, planilha.parent]
+    assert f'Abra por fora: {planilha.parent}' in capsys.readouterr().out
+    assert programa.depois_da_execucao(PerguntasTexto(roteiro('2')), None) == 'sair'
+
+
+def test_resumo_aponta_para_o_xlsx(projeto_tmp, cliente, sessao, sapl, caplog):
+    with caplog.at_level(logging.INFO, logger='sapyl'):
+        assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
+    texto = '\n'.join(r.getMessage() for r in caplog.records)
+    assert 'Abra o resultado numa planilha: ' in texto
+    assert 'teste_resultado_final.xlsx' in texto
+
+
+def test_atualizacao_usa_o_xlsx_editado_e_mantem_relevante(projeto_tmp, cliente, sessao, sapl):
+    import os
+
+    import pandas as pd
+
+    programa.main(roteiro(*NOVO), cliente, projeto_tmp)
+    pasta = projeto_tmp / 'teste_proj'
+    xlsx = pasta / 'teste_resultado_final.xlsx'
+    tabela = pd.read_excel(xlsx, dtype=str, keep_default_na=False)
+    tabela['Relevante'] = ['sim', '', 'x', '']
+    tabela.to_excel(xlsx, index=False)
+    os.utime(xlsx, (2_000_000_000, 2_000_000_000))  # editado depois do CSV
+    # atualizar: só relevantes (s), sem PDFs (n)
+    assert programa.main(roteiro(*respostas_atualizar('s', 'n')), cliente, projeto_tmp) == 0
+    [novo] = pasta.glob('teste_resultado_final_ATUALIZADO_*.xlsx')
+    final = pd.read_excel(novo, dtype=str, keep_default_na=False)
+    assert final['Relevante'].tolist() == ['sim', 'x']
+    assert len(final) == 2

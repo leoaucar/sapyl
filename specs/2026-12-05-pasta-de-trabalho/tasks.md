@@ -54,7 +54,7 @@ Rules for every task (same as earlier specs):
     resume warning; `tests/apoio.roteiro`.
   - Tests: each option, typed keywords with `← Voltar`, invalid file,
     open-and-reread with a fake opener.
-- [ ] **T07 After a run and reading the `.xlsx`** (FR-17, FR-18, FR-22, FR-23; plan §7.3)
+- [x] **T07 After a run and reading the `.xlsx`** (FR-17, FR-18, FR-22, FR-23; plan §7.3)
   - Summary points to the `.xlsx`; *E agora?*; update mode and authors read
     the newest result.
   - Tests: helper with each option and a fake opener; update from an edited
