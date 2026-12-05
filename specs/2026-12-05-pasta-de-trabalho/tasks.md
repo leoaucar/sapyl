@@ -62,8 +62,8 @@ Rules for every task (same as earlier specs):
 
 ## Phase C: End to end, docs and validation
 
-- [ ] **T08 End to end in a new-layout folder** (spec §7)
-  - `test_ponta_a_ponta.py` with `SaplFalso`: typed keywords → `.xlsx` →
+- [x] **T08 End to end in a new-layout folder** (spec §7)
+  - `test_principal.py::test_ponta_a_ponta_na_pasta_nova` (reuses its `SaplFalso` fixture): typed keywords → `.xlsx` →
     update from an edited `.xlsx` → authors.
 - [ ] **T09 Docs, ROADMAP and version** (plan §8)
   - README, `docs/index.html`, `tech-stack.md`, ROADMAP, `LEIA-ME.txt`

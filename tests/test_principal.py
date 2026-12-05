@@ -957,3 +957,63 @@ def test_atualizacao_usa_o_xlsx_editado_e_mantem_relevante(projeto_tmp, cliente,
     final = pd.read_excel(novo, dtype=str, keep_default_na=False)
     assert final['Relevante'].tolist() == ['sim', 'x']
     assert len(final) == 2
+
+
+# --- Ponta a ponta numa pasta de trabalho nova (spec §7, T08) -----------------
+
+
+def test_ponta_a_ponta_na_pasta_nova(tmp_path, projeto_tmp, cliente, sessao, sapl, monkeypatch):
+    import shutil
+
+    import pandas as pd
+
+    from sapyl import pasta as trabalho
+
+    # primeiro uso: a pasta sugerida; a planilha de casas própria (as casas falsas)
+    raiz = tmp_path / 'Documentos' / 'SAPyL'
+    monkeypatch.setattr(trabalho, 'pasta_padrao', lambda: raiz)
+    (tmp_path / 'outra').mkdir()
+    monkeypatch.chdir(tmp_path / 'outra')  # sem arquivos_csv/ (formato antigo)
+    raiz.mkdir(parents=True)
+    shutil.copy(projeto_tmp / 'arquivos_csv' / 'casas_legislativas.xlsx', raiz)
+    # primeiro uso (1), novo (1), digitar (1: a planilha está vazia), duas buscas, nome,
+    # todos os estados, todas as casas, sem PDFs, começar, sem autoria
+    respostas = ['1', '1', '1', 'plano diretor', 'orçamento, emenda impositiva', '']
+    respostas += ['p', '', '1', 'n', '1', 'n']
+    assert programa.main(roteiro(*respostas), cliente) == 0
+    pasta = raiz / 'p_proj'
+    topo = sorted(p.name for p in pasta.iterdir())
+    assert topo == ['dados_internos', 'p_resultado_final.csv', 'p_resultado_final.xlsx']
+    assert (raiz / 'dados_internos' / 'casas_resultado.csv').is_file()
+    assert sorted(p.name for p in raiz.iterdir()) == [
+        'LEIA-ME.txt',
+        'casas_legislativas.xlsx',
+        'dados_internos',
+        'exemplos',
+        'p_proj',
+        'palavras_chave.xlsx',
+    ]
+    assert not (raiz / 'arquivos_csv').exists()
+    final = pd.read_excel(pasta / 'p_resultado_final.xlsx', dtype=str, keep_default_na=False)
+    assert final['sapl_id'].tolist() == ['38415', '43301', '43300', '42263']
+
+    # a pessoa marca uma matéria no Excel; a atualização usa o .xlsx editado
+    final['Relevante'] = ['', 'sim', '', '']
+    final.to_excel(pasta / 'p_resultado_final.xlsx', index=False)
+    import os
+
+    os.utime(pasta / 'p_resultado_final.xlsx', (2_000_000_000, 2_000_000_000))
+    assert programa.main(roteiro(*respostas_atualizar('s', 'n')), cliente) == 0
+    [atualizado] = pasta.glob('p_resultado_final_ATUALIZADO_*.xlsx')
+    assert pd.read_excel(atualizado, dtype=str)['sapl_id'].tolist() == ['43301']
+
+    # autoria e tramitação do resultado mais recente (o .xlsx editado, datado no futuro):
+    # saída no topo, estado nos internos
+    for i in ('38415', '43301', '43300', '42263'):
+        for lista in ('autoria', 'tramitacao'):
+            sessao.responder(f'{A}api/materia/{lista}/?materia={i}', status=404)
+            sessao.responder(f'{A}materia/{i}/{lista}', texto='<p>sem tabela</p>')
+    assert programa.main(roteiro(*respostas_autoria()), cliente) == 0
+    assert (pasta / 'p_resultado_final_autoria_tramitacao.xlsx').is_file()
+    assert list((pasta / 'dados_internos').glob('*_autoria_tramitacao_estado.csv'))
+    assert not list(pasta.glob('*_estado.csv'))
