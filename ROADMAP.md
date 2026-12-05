@@ -309,6 +309,16 @@ programa não depender de rodar dentro da pasta do código.
 - [ ] **Depois da execução:** abrir a planilha ou a pasta pelo programa e
       voltar ao menu
 
+### Revisão da governança (depois da Fase 2c)
+- [ ] Revisar a constituição (`specs/constitution.md`): incluir o princípio
+      de que o programa tem que poder ser instalado e usado por quem nunca
+      usou um terminal; dizer como a própria constituição é emendada e
+      versionada
+- [ ] Processo de versão e publicação (número da versão, tag, notas da
+      versão, o que conferir antes)
+- [ ] Manter o `AGENTS.md` (regras para agentes de IA e para quem chega ao
+      código) em dia com a constituição e o fluxo das specs
+
 ### Fase 2d: Instalar com um comando só
 - [ ] Publicar o pacote no **PyPI** (conferir se o nome `sapyl` está livre)
 - [ ] Instruções com o **`uv`**: instalar o `uv` (um comando por sistema) e

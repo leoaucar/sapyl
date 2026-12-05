@@ -65,7 +65,7 @@ Rules for every task (same as earlier specs):
 - [x] **T08 End to end in a new-layout folder** (spec §7)
   - `test_principal.py::test_ponta_a_ponta_na_pasta_nova` (reuses its `SaplFalso` fixture): typed keywords → `.xlsx` →
     update from an edited `.xlsx` → authors.
-- [ ] **T09 Docs, ROADMAP and version** (plan §8)
+- [x] **T09 Docs, ROADMAP and version** (plan §8)
   - README, `docs/index.html`, `tech-stack.md`, ROADMAP, `LEIA-ME.txt`
     text, version 0.5.0.
 - [ ] **T10 Validation** ([validation.md](validation.md))

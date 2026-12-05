@@ -206,9 +206,9 @@ def test_boas_vindas_e_resumo_com_o_nome_sapyl(projeto_tmp, cliente, sessao, sap
     with caplog.at_level(logging.INFO, logger='sapyl'):
         assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.4.0)')
+    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.5.0)')
     resumo = [r.getMessage() for r in caplog.records if 'Resumo' in r.getMessage()][-1]
-    assert '===== Resumo (SAPyL 0.4.0) =====' in resumo
+    assert '===== Resumo (SAPyL 0.5.0) =====' in resumo
 
 
 # --- Palavras mudadas na retomada (FR-23) -----------------------------------
@@ -342,7 +342,7 @@ def test_autoria_de_um_csv_avulso(projeto_tmp, cliente, sessao, sapl, capsys):
     # sem projetos na pasta: pergunta direto o caminho do CSV
     ler = roteiro('4', 'nao_existe.csv', 'planilhas/minha.csv', '1')
     assert programa.main(ler, cliente, projeto_tmp) == 0
-    assert 'Não encontrei o arquivo CSV "nao_existe.csv"' in capsys.readouterr().out
+    assert 'Não encontrei a planilha "nao_existe.csv"' in capsys.readouterr().out
     assert (planilhas / 'minha_autoria_tramitacao.csv').exists()
     assert (planilhas / 'minha_autoria_tramitacao_estado.csv').exists()
     assert list((planilhas / 'logs').glob('minha_*_autoria.log'))

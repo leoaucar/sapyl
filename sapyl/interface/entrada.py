@@ -36,7 +36,7 @@ MOTIVO_SEM_TROCA = {
 
 PERGUNTA_NOME = 'Nome do projeto (a pasta será <nome>_proj/)'
 PERGUNTA_ENTRADA_AUTORIA = 'De onde vêm as matérias?'
-PERGUNTA_CSV = 'Caminho do arquivo CSV (com a coluna Link Materia)'
+PERGUNTA_CSV = 'Caminho da planilha, .csv ou .xlsx (com a coluna Link Materia)'
 
 
 def validar_nome(nome: str) -> str | None:
@@ -289,14 +289,14 @@ def _csv_em(raiz: str | Path, resposta: str) -> Path:
 
 
 def perguntar_csv(raiz: str | Path, perguntas: Perguntas, voltar: bool = False) -> Path:
-    """Caminho de um CSV que existe (relativo à pasta de trabalho, ou absoluto)."""
+    """Caminho de uma planilha `.csv` ou `.xlsx` que existe (relativo à pasta de trabalho)."""
 
     def validar(resposta: str) -> str | None:
         if not resposta:
             return 'Digite o caminho do arquivo.'
         caminho = _csv_em(raiz, resposta)
-        if not caminho.is_file() or caminho.suffix.lower() != '.csv':
-            return f'Não encontrei o arquivo CSV "{resposta}". Confira o caminho.'
+        if not caminho.is_file() or caminho.suffix.lower() not in ('.csv', '.xlsx'):
+            return f'Não encontrei a planilha "{resposta}" (.csv ou .xlsx). Confira o caminho.'
         return None
 
     return _csv_em(raiz, perguntas.texto(PERGUNTA_CSV, validar, voltar=voltar))
@@ -321,7 +321,7 @@ def escolher_entrada_autoria(
     opcoes = [
         Opcao(rotulo_do_projeto(p, sit), p.nome) for p, sit in mais_recentes_primeiro(projetos)
     ]
-    opcoes.append(Opcao('Outro arquivo CSV…', OUTRO_CSV))
+    opcoes.append(Opcao('Outra planilha (.csv ou .xlsx)…', OUTRO_CSV))
     while True:
         try:
             escolha = perguntas.escolher(PERGUNTA_ENTRADA_AUTORIA, opcoes, voltar=True)

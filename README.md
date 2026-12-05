@@ -144,8 +144,9 @@ a instalação: `sapyl --version`.
 
 ### Atualizar o SAPyL
 
-Seus projetos (`<nome>_proj/`) e as suas palavras-chave (`arquivos_csv/`)
-ficam na pasta do SAPyL e não se perdem numa atualização.
+Seus projetos e as suas palavras-chave ficam na [pasta de
+trabalho](#pasta-de-trabalho), fora da pasta do código, e não se perdem numa
+atualização.
 
 Na pasta do SAPyL, com o ambiente ativado, rode `git pull` e depois
 `pip install .`.
@@ -158,37 +159,41 @@ Para saber a versão instalada: `sapyl --version`.
 > usava `pip install -r requirements.txt` pode continuar: o arquivo agora só
 > instala o programa.
 
-## Preparando os arquivos de entrada
+## Pasta de trabalho
 
-Os arquivos de entrada ficam na pasta `arquivos_csv/`.
+O SAPyL guarda tudo o que usa e produz numa **pasta de trabalho**. No
+primeiro uso, ele sugere **`Documentos/SAPyL`** (a pasta Documentos do seu
+computador) e pergunta se pode usá-la; dá para escolher outra. A escolha
+fica guardada, e o `sapyl` funciona igual em qualquer pasta em que for
+aberto. Para ver, abrir ou trocar a pasta depois, use a opção **Pasta de
+trabalho** do menu.
 
-### Palavras-chave — `arquivos_csv/palavras_chave.xlsx`
+```
+Documentos/SAPyL/
+  palavras_chave.xlsx   ← as suas buscas (preencha esta planilha)
+  LEIA-ME.txt           ← um resumo do que é cada coisa
+  exemplos/             ← listas de palavras-chave de exemplo
+  <nome>_proj/          ← um projeto (abra <nome>_resultado_final.xlsx)
+  dados_internos/       ← arquivos do programa (não precisa mexer)
+```
 
-Planilha com uma coluna chamada **`Palavras`**. Cada linha é uma busca.
+### Palavras-chave
 
-| Palavras                      |
-|-------------------------------|
-| linguagem neutra              |
-| lingua portuguesa, norma culta |
+Em **Novo projeto**, o programa mostra as palavras da planilha e oferece:
+**usar a planilha**, **digitar as palavras agora** (uma busca por linha;
+linha vazia termina) ou **abrir a planilha** para preencher (ela abre no
+Excel ou no LibreOffice; salve, feche e aperte `Enter`).
 
-- Termos com espaço viram uma expressão exata (`"linguagem+neutra"`).
-- Termos separados por vírgula na mesma linha são buscados juntos
-  (`"lingua+portuguesa"+"norma+culta"`).
+A planilha `palavras_chave.xlsx` tem uma coluna chamada **`Palavras`**. Cada
+linha é uma busca. A folha *Exemplos* mostra os formatos. Se existir um
+`palavras_chave.csv` com a mesma coluna, ele tem prioridade sobre o `.xlsx`.
 
-Se existir um `arquivos_csv/palavras_chave.csv` com a mesma coluna, ele tem
-prioridade sobre o `.xlsx`.
-
-#### Arquivos de exemplo
-
-`arquivos_csv/exemplo_palavras_chave.csv` mostra cada formato. Para usá-lo,
-copie-o para `arquivos_csv/palavras_chave.csv`. Cada linha vira a busca:
-
-| Linha do arquivo                 | Busca no SAPL                       | Significa                              |
+| Linha                            | Busca no SAPL                       | Significa                              |
 |----------------------------------|-------------------------------------|----------------------------------------|
 | `orçamento`                      | `"orçamento"`                       | uma palavra                            |
 | `plano diretor`                  | `"plano+diretor"`                   | a expressão exata                      |
 | `lei orgânica`                   | `"lei+orgânica"`                    | a expressão exata                      |
-| `"orçamento, emenda impositiva"` | `"orçamento"+"emenda+impositiva"`   | os dois termos juntos na mesma matéria |
+| `orçamento, emenda impositiva`   | `"orçamento"+"emenda+impositiva"`   | os dois termos juntos na mesma matéria |
 | `saneamento básico`              | `"saneamento+básico"`               | com acento                             |
 | `saneamento basico`              | `"saneamento+basico"`               | a mesma ideia sem acento               |
 
@@ -196,65 +201,69 @@ Variantes de grafia (com e sem acento, com hífen ou espaço) vão em linhas
 separadas. Cada linha é mais uma busca em cada casa, e todas contam no limite
 de 35 requisições por minuto de cada site.
 
-`arquivos_csv/exemplo_palavras_chave_educacao.csv` é uma lista real de
-pesquisa (educação, gênero e ideologia), com 23 buscas por casa: um teste
+Na pasta `exemplos/`, `exemplo_palavras_chave_educacao.csv` é uma lista real
+de pesquisa (educação, gênero e ideologia), com 23 buscas por casa: um teste
 maior, de cerca de uma hora para 10 casas por causa do limite.
 
-Use o `palavras_chave.csv` (fora do git) para as suas próprias listas, em vez
-de editar o `palavras_chave.xlsx`, que é o exemplo guardado no repositório.
+### Casas legislativas
 
-### Casas legislativas — `arquivos_csv/casas_legislativas.xlsx`
+A lista das casas que usam o SAPL vem com o programa: 1.714 casas, juntando a
+lista de 2023 e a do Interlegis de novembro de 2026 (coluna `Fonte`). Antes de
+buscar, o programa testa quais sites estão no ar. Para usar uma lista sua,
+ponha um `casas_legislativas.xlsx` com as colunas **`UF`** e
+**`URL do serviço`** (ex.: `https://sapl.cascavel.pr.leg.br/`) na pasta de
+trabalho.
 
-Lista das casas que usam o SAPL. O programa usa as colunas **`UF`** e
-**`URL do serviço`** (ex.: `https://sapl.cascavel.pr.leg.br/`).
+### Pastas de versões anteriores (até a 0.4.0)
+
+Uma pasta com `arquivos_csv/` (o formato antigo) continua funcionando: rode o
+`sapyl` dentro dela e ele usa essa pasta como antes. Para passar para a pasta
+de trabalho nova, copie as pastas `<nome>_proj/` para ela e as suas
+palavras-chave para `palavras_chave.xlsx` (ou `palavras_chave.csv`); os
+projetos antigos funcionam como estão.
 
 ## Como usar
 
 **Toda vez que for usar**, abra o terminal e:
 
-1. **Entre na pasta do SAPyL** (a que o `git clone` criou). Por exemplo, se
-   ela está na sua pasta pessoal: `cd sapyl` (Windows:
-   `cd $HOME\sapyl`). Dica: digite `cd ` e arraste a pasta para a janela do
-   terminal, que o caminho aparece sozinho.
-2. **Ative o ambiente:**
-   - Linux e macOS: `source .venv/bin/activate`
-   - Windows (PowerShell): `.venv\Scripts\Activate.ps1`
+1. **Ative o ambiente** (o caminho é o da pasta que o `git clone` criou;
+   aqui, na sua pasta pessoal):
+   - Linux e macOS: `source ~/sapyl/.venv/bin/activate`
+   - Windows (PowerShell): `& $HOME\sapyl\.venv\Scripts\Activate.ps1`
 
    Com o ambiente ativado, a linha do terminal começa com **`(.venv)`**.
-3. **Rode o programa:**
+2. **Rode o programa** (em qualquer pasta):
 
    ```bash
    sapyl
    ```
 
-4. Quando terminar, feche o terminal (ou digite `deactivate`).
+3. Quando terminar, feche o terminal (ou digite `deactivate`).
 
 Se aparecer **`sapyl: command not found`** (Windows: *"O termo 'sapyl' não é
-reconhecido"*), o ambiente não está ativado ou você não está na pasta do
-SAPyL: refaça os passos 1 e 2. Também dá para rodar sem ativar, pelo caminho
-completo: `.venv/bin/sapyl` (Windows: `.venv\Scripts\sapyl.exe`).
+reconhecido"*), o ambiente não está ativado: refaça o passo 1. Também dá para
+rodar sem ativar, pelo caminho completo: `~/sapyl/.venv/bin/sapyl` (Windows:
+`$HOME\sapyl\.venv\Scripts\sapyl.exe`).
 
-Os projetos e a pasta `arquivos_csv/` (palavras-chave e casas) ficam na
-pasta em que você roda o `sapyl`; por isso, rode sempre dentro da pasta do
-SAPyL.
+Os projetos e as palavras-chave ficam na [pasta de
+trabalho](#pasta-de-trabalho), não na pasta em que o terminal está.
 
 O programa mostra um menu no terminal. Escolha com as setas e `Enter`; nas
 listas de marcar (os estados), a barra de espaço marca e `Enter` confirma.
 
 1. **O que você quer fazer?** Novo projeto, Retomar um projeto, Atualizar um
    projeto (veja [Atualizar um projeto](#atualizar-um-projeto)), Autoria e
-   tramitação (veja [Autoria e tramitação](#autoria-e-tramitação)), Ajuda
-   (resumo de tudo isto) ou Sair.
-2. **Palavras-chave:** num projeto novo, o programa lê o arquivo de
-   palavras-chave e mostra as buscas em texto simples, antes de qualquer
-   pergunta. Se o arquivo (ou a planilha de casas) não existe ou está errado,
-   ele diz qual arquivo procurou, em que pasta, e como corrigir, sem criar
-   nada.
+   tramitação (veja [Autoria e tramitação](#autoria-e-tramitação)), Pasta de
+   trabalho, Ajuda (resumo de tudo isto) ou Sair.
+2. **Palavras-chave:** num projeto novo, o programa mostra as buscas da
+   planilha em texto simples (ou diz por que a planilha não serve) e oferece
+   usar a planilha, digitar as palavras ou abrir a planilha (veja
+   [Palavras-chave](#palavras-chave)).
 3. **Nome do projeto:** a pasta será `<nome>_proj/`. Se o nome já existe, o
    programa oferece **retomar** esse projeto ou escolher outro nome; um
    projeto existente nunca é sobrescrito.
-4. **Lista de casas** (só aparece se já existe
-   `arquivos_csv/casas_resultado.csv`): usar a lista já testada (com a data
+4. **Lista de casas** (só aparece depois do primeiro teste completo dos
+   sites): usar a lista já testada (com a data
    do teste e quantas casas estavam no ar) ou testar os sites de novo (até
    ~15 min).
 5. **Estados:** marque os estados numa lista. Os atalhos *Todos os estados* e
@@ -270,7 +279,7 @@ listas de marcar (os estados), a barra de espaço marca e `Enter` confirma.
    buscas, PDFs). *Começar*, *Cancelar* (nada é criado) ou *← Voltar*.
 
 Toda pergunta tem **← Voltar**: ele volta uma pergunta, mantendo as respostas
-já dadas (no nome do projeto, volta ao menu). Na lista de estados, ele é o
+já dadas (no nome do projeto, volta às palavras-chave; nas palavras, ao menu). Na lista de estados, ele é o
 primeiro item; no nome, basta deixar vazio e apertar `Enter`. Nas listas de
 projetos, *← Voltar* volta ao menu.
 
@@ -286,7 +295,8 @@ numeradas: digite o número da opção, `s` ou `n` nas perguntas de sim ou não,
 as siglas dos estados separadas por vírgula ou espaço (`SP, RJ`, ou
 `sul-sudeste`; Enter para todos). *← Voltar* é a última opção numerada; nas
 outras perguntas, digite `<` para voltar. O menu principal fica `1` Novo projeto,
-`2` Retomar, `3` Atualizar, `4` Autoria e tramitação, `5` Ajuda, `6` Sair. Se
+`2` Retomar, `3` Atualizar, `4` Autoria e tramitação, `5` Pasta de trabalho,
+`6` Ajuda, `7` Sair. Se
 os menus com as setas não funcionarem no seu terminal, rode
 `SAPYL_MENUS=0 sapyl` (no PowerShell: `$env:SAPYL_MENUS=0; sapyl`) para usar
 as perguntas numeradas.
@@ -407,11 +417,11 @@ tramitação](#autoria-e-tramitação)).
 Se algo der errado, a mensagem diz o que fazer, sem o "traceback" do Python:
 arquivo de entrada faltando, `config.json` estragado, pasta sem permissão ou
 disco cheio. Num erro inesperado, os detalhes vão para o log da execução (ou
-para um `sapyl_erro_<data_hora>.log` na pasta, se o erro vier antes de
-existir um projeto).
+para um `sapyl_erro_<data_hora>.log` em `dados_internos/` da pasta de
+trabalho, se o erro vier antes de existir um projeto).
 
 Cada execução (novo projeto, retomada, atualização) tem o seu próprio log em
-`<nome>_proj/logs/<nome>_<aaaa-mm-dd_hhmmss>_<modo>.log`, com tudo o que
+`<nome>_proj/dados_internos/logs/<nome>_<aaaa-mm-dd_hhmmss>_<modo>.log`, com tudo o que
 aparece no terminal e mais uma linha para cada requisição feita aos sites.
 Projetos criados antes da versão 0.2 também têm um `<nome>.log`, que fica
 como estava.
@@ -423,11 +433,28 @@ vão direto para ele. A casa continua identificada pelo endereço original:
 
 ## Resultados
 
-Tudo fica dentro da pasta `<nome>_proj/`:
+Tudo fica dentro da pasta `<nome>_proj/`, na pasta de trabalho:
 
 | Arquivo                               | Conteúdo                                              |
 |---------------------------------------|-------------------------------------------------------|
-| **`<nome>_resultado_final.csv`**      | **Planilha final, uma linha por matéria — use esta**  |
+| **`<nome>_resultado_final.xlsx`**     | **Planilha final, uma linha por matéria — abra esta** |
+| `<nome>_resultado_final.csv`          | O mesmo conteúdo em CSV (UTF-8, separado por vírgula) |
+| `downloads/`                          | Textos originais, como `<site>_<id>.pdf`              |
+| `dados_internos/`                     | Arquivos do programa (veja abaixo)                    |
+
+No fim de cada execução, o programa pergunta **E agora?**: abrir a planilha
+do resultado, abrir a pasta, voltar ao menu ou sair.
+
+O `.xlsx` abre direito no Excel e no LibreOffice (acentos e colunas), com o
+cabeçalho fixo. Você pode editá-lo (acrescentar colunas, marcar
+`Relevante`): a atualização e a autoria usam o mais recente entre o `.xlsx` e
+o `.csv`. Uma célula com mais de 32.767 caracteres (o limite do Excel) é
+cortada no `.xlsx`, com `[…]` no fim; o `.csv` tem o texto inteiro.
+
+Em `dados_internos/`:
+
+| Arquivo                               | Conteúdo                                              |
+|---------------------------------------|-------------------------------------------------------|
 | `casas_resultado.csv`                 | Casas: `url, ativa, motivo, uf, url_final`            |
 | `<nome>_paginas_busca.csv`            | Links de matérias de cada página de busca             |
 | `<nome>_links_totais.csv`             | Links únicos de matérias encontrados                  |
@@ -436,7 +463,9 @@ Tudo fica dentro da pasta `<nome>_proj/`:
 | `logs/`                               | Um log por execução (`<nome>_<data_hora>_<modo>.log`) |
 | `config.json`                         | Respostas dadas ao criar o projeto                    |
 | `cache.json`                          | Fonte de cada casa (API/HTML) e nomes já consultados  |
-| `downloads/`                          | Textos originais, como `<site>_<id>.pdf`              |
+
+Projetos criados até a versão 0.4.0 têm esses arquivos direto em
+`<nome>_proj/` e continuam assim.
 
 ### Colunas da planilha final
 
@@ -466,15 +495,15 @@ não existem mais nas páginas do SAPL e vinham sempre vazias.
 ## Atualizar um projeto
 
 Para atualizar os dados de matérias já encontradas (por exemplo, depois de
-filtrar manualmente as relevantes no `_resultado_final.csv`):
+marcar as relevantes no `_resultado_final.xlsx`):
 
 1. Rode `sapyl`.
 2. Escolha **Atualizar um projeto**.
 3. Escolha o projeto na lista (só aparecem os que têm resultado final),
    responda às perguntas e confirme.
 
-O resultado é salvo como `<nome>_resultado_final_ATUALIZADO_<dd_mm_aaaa>.csv`
-e os downloads, se pedidos, em `downloads<dd_mm_aaaa>/`. A atualização também
+O resultado é salvo como `<nome>_resultado_final_ATUALIZADO_<dd_mm_aaaa>.xlsx`
+(e `.csv`) e os downloads, se pedidos, em `downloads<dd_mm_aaaa>/`. A atualização também
 pode ser retomada no mesmo dia.
 
 Colunas que você acrescentou à planilha (anotações, classificações…) passam
@@ -495,11 +524,12 @@ unidade de destino e status).
 1. Rode `sapyl` e escolha **Autoria e tramitação** (ou aceite a oferta do fim
    de um projeto novo, retomado ou atualizado).
 2. Escolha um **projeto** na lista (usa o resultado final mais recente dele,
-   inclusive um `_ATUALIZADO_`) ou *Outro arquivo CSV…* e digite o **caminho
-   de um CSV** qualquer com a coluna `Link Materia`.
+   inclusive um `_ATUALIZADO_`, `.xlsx` ou `.csv`, o editado por último) ou
+   *Outra planilha…* e digite o **caminho de uma planilha** `.csv` ou `.xlsx`
+   qualquer com a coluna `Link Materia`.
 
 A planilha de entrada não é alterada. O resultado vai para
-`<entrada>_autoria_tramitacao.csv`, ao lado dela, com as colunas
+`<entrada>_autoria_tramitacao.xlsx` (e `.csv`), ao lado dela, com as colunas
 `status_autoria`, `status_tramitacao`, `erro_autoria_tramitacao` e
 `fonte_autoria` (`api` ou `html`). Os dados vêm da API do SAPL, ou das páginas
 da matéria nas casas sem API; as duas fontes dão o mesmo texto.
@@ -546,11 +576,15 @@ O código fica no pacote `sapyl/`. `programa.py`, na raiz, é só um atalho.
 | `sapyl/downloads.py`    | Baixa os textos originais                                     |
 | `sapyl/estado.py`       | Progresso em disco, para retomar                              |
 | `sapyl/projeto.py`      | Pasta e arquivos do projeto; situação de cada projeto         |
+| `sapyl/pasta.py`        | Pasta de trabalho, configurações da pessoa, abrir arquivos    |
+| `sapyl/excel.py`        | Planilhas `.xlsx` ao lado dos CSVs; leitura de `.csv` e `.xlsx` |
+| `sapyl/dados/`          | Planilha de casas e exemplos de palavras-chave (vêm no pacote) |
 | `sapyl/registro.py`     | Log e resumo final                                            |
 | `sapyl/autoria.py`      | Autoria e tramitação                                          |
 
 O desenvolvimento segue specs em [`specs/`](specs/) (constituição, stack e uma
-pasta por mudança).
+pasta por mudança). [`AGENTS.md`](AGENTS.md) resume as regras para quem (ou
+qual agente de IA) for mexer no código.
 
 ## Licença
 

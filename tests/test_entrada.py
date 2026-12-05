@@ -99,7 +99,7 @@ def test_autoria_de_projeto_usa_o_resultado_mais_recente(tmp_path):
     perguntas, ler = _p('1')
     planilha, escolhido = entrada.escolher_entrada_autoria(tmp_path, perguntas)
     assert planilha == atualizado and escolhido.nome == 'p'
-    assert '2- Outro arquivo CSV…\n3- ← Voltar\n' in ler.perguntas[0]
+    assert '2- Outra planilha (.csv ou .xlsx)…\n3- ← Voltar\n' in ler.perguntas[0]
 
 
 def test_autoria_outro_csv_e_voltar(tmp_path, capsys):
@@ -109,7 +109,7 @@ def test_autoria_outro_csv_e_voltar(tmp_path, capsys):
     perguntas, _ = _p('2', 'nao.txt', '', 'minha.csv')
     assert entrada.escolher_entrada_autoria(tmp_path, perguntas) == (tmp_path / 'minha.csv', None)
     saida = capsys.readouterr().out
-    assert 'Não encontrei o arquivo CSV "nao.txt"' in saida and 'Digite o caminho' in saida
+    assert 'Não encontrei a planilha "nao.txt"' in saida and 'Digite o caminho' in saida
     perguntas, _ = _p('3')
     assert entrada.escolher_entrada_autoria(tmp_path, perguntas) is None
 
@@ -118,7 +118,7 @@ def test_autoria_sem_projetos_pergunta_o_csv(tmp_path):
     (tmp_path / 'minha.csv').write_text('Link Materia\n', encoding='utf-8')
     perguntas, ler = _p(str(tmp_path / 'minha.csv'))  # caminho absoluto
     assert entrada.escolher_entrada_autoria(tmp_path, perguntas) == (tmp_path / 'minha.csv', None)
-    assert len(ler.perguntas) == 1 and 'Caminho do arquivo CSV' in ler.perguntas[0]
+    assert len(ler.perguntas) == 1 and 'Caminho da planilha' in ler.perguntas[0]
 
 
 def test_lista_do_mais_recente_para_o_mais_antigo(tmp_path):

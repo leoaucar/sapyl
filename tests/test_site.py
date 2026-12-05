@@ -74,7 +74,8 @@ def test_titulo_e_secoes(pagina):
 def test_instalacao_e_uso(pagina):
     texto, _ = pagina
     assert 'pip install .' in texto
-    assert '<pre><code>sapyl</code></pre>' in texto
+    assert 'Documentos/SAPyL' in texto and '_resultado_final.xlsx' in texto
+    assert 'arquivos_csv' not in texto
     assert f'git clone {REPOSITORIO}.git' in texto
 
 
