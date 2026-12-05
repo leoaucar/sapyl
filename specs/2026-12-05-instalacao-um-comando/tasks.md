@@ -56,7 +56,7 @@ Rules for every task (same as earlier specs):
     private `CLAUDE.md` (not committed).
   - `test_documentacao_instalacao.py` also checks README and site;
     `test_site.py` and `test_governanca.py` green.
-- [ ] **T07 TestPyPI rehearsal** (spec §9; validation P1–P5) — needs the
+- [x] **T07 TestPyPI rehearsal** (spec §9; validation P1–P5) — needs the
   maintainer's pending publisher on TestPyPI, the `testpypi` environment
   and their go-ahead to run the workflow.
 - [ ] **T08 Validation, CHANGELOG and version 0.6.0** ([validation.md](validation.md); release process step 1)
