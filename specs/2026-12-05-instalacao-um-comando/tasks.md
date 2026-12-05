@@ -41,7 +41,7 @@ Rules for every task (same as earlier specs):
     (used by `salvar_preferencia`); layer in `test_camadas.py`;
     `conftest.py` removes `SAPYL_SEM_AVISO`.
   - Tests: `test_versao_nova.py`, `test_pasta.py`.
-- [ ] **T05 Interface** (FR-9, FR-12 to FR-14; plan §6)
+- [x] **T05 Interface** (FR-9, FR-12 to FR-14; plan §6)
   - Header line in arrow-key mode, waiting at most 2 s from start; "Ajuda"
     on/off option (arrow-key mode); "Atualizar" paragraph in the help text.
   - Tests: `test_principal.py` (numbered mode never checks, header line,

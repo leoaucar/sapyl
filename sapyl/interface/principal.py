@@ -29,12 +29,13 @@ raspadas de novo, com saída em arquivos `_ATUALIZADO_<data>`.
 import errno
 import faulthandler
 import io
+import os
 import signal
 import sys
 import time
 import traceback
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -43,7 +44,7 @@ from typing import Any
 
 import pandas as pd
 
-from sapyl import __version__, autoria, execucao, padroes, registro
+from sapyl import __version__, autoria, execucao, padroes, registro, versao_nova
 from sapyl import casas as cl
 from sapyl import pasta as trabalho
 from sapyl import projeto as gp
@@ -1085,6 +1086,38 @@ def menu_da_pasta(
         return pt
 
 
+def menu_da_ajuda(perguntas: Perguntas, ambiente: Mapping[str, str] = os.environ) -> None:
+    """Depois da ajuda, nos menus com as setas (FR-13): a versão instalada e o aviso
+    de versão nova, com a opção de desligar ou ligar o aviso.
+
+    Com `SAPYL_SEM_AVISO` definida, explica a variável em vez de oferecer a troca.
+    """
+    ligado = versao_nova.aviso_ligado(ambiente)
+    perguntas.mostrar(
+        f'Versão instalada: {__version__} · Aviso de versão nova: '
+        + ('ligado' if ligado else 'desligado')
+    )
+    opcoes = []
+    if versao_nova.desligado_pelo_ambiente(ambiente):
+        perguntas.mostrar(
+            f'O aviso está desligado pela variável de ambiente {versao_nova.ENV_SEM_AVISO}. '
+            'Para ligar, rode o sapyl sem ela.'
+        )
+    else:
+        rotulo = 'Desligar' if ligado else 'Ligar'
+        opcoes.append(Opcao(f'{rotulo} o aviso de versão nova', 'trocar'))
+    try:
+        perguntas.escolher('O que fazer?', opcoes, voltar=True)
+    except Voltar:
+        return
+    versao_nova.ligar_aviso(not ligado, ambiente)
+    perguntas.mostrar(
+        'Pronto: o aviso de versão nova está desligado; o programa não consulta mais o PyPI.'
+        if ligado
+        else 'Pronto: o aviso de versão nova está ligado (no máximo uma consulta por dia).'
+    )
+
+
 PERGUNTA_DEPOIS = 'E agora?'
 
 
@@ -1131,6 +1164,8 @@ def _menu(
             return 0
         if modo == 'ajuda':
             perguntas.mostrar(ajuda.texto(raiz))
+            if isinstance(perguntas, PerguntasMenu):
+                menu_da_ajuda(perguntas)
             continue
         if modo == 'pasta':
             raiz = menu_da_pasta(raiz, perguntas)
@@ -1205,6 +1240,15 @@ def abrir_pasta_de_trabalho(
     return pt
 
 
+def verificar_versao() -> versao_nova.Verificacao | None:
+    """Começa a consulta da versão nova em segundo plano (None se nem isso deu certo)."""
+    try:
+        return versao_nova.Verificacao()
+    except Exception as erro:  # noqa: BLE001 - o aviso nunca pode derrubar o programa
+        log.debug('Versão nova: não deu para começar a consulta: %r', erro)
+        return None
+
+
 def main(
     entrada: Leitor = input,
     cliente: ClienteSAPL | None = None,
@@ -1221,6 +1265,7 @@ def main(
     inesperado; 2 se um arquivo de entrada, o config.json do projeto ou uma
     permissão de pasta está errado, ou se o disco encheu (FR-22).
     """
+    inicio = time.monotonic()
     ligar_diagnostico()
     perguntas = criar_perguntas(entrada)
     print(BOAS_VINDAS)
@@ -1234,7 +1279,11 @@ def main(
         return 2
     if pt is None:
         return 0
-    perguntas.mostrar(pt.descricao() + '\n')
+    # Aviso de versão nova (FR-9 a FR-12): só nos menus com as setas; nas
+    # perguntas numeradas (scripts, testes) o programa não consulta o PyPI
+    verificacao = verificar_versao() if isinstance(perguntas, PerguntasMenu) else None
+    aviso = verificacao.resultado(ate=inicio + versao_nova.ESPERA_MAXIMA) if verificacao else None
+    perguntas.mostrar(pt.descricao() + (f'\n{aviso}' if aviso else '') + '\n')
     raiz = pt.raiz
     pt.internos.mkdir(parents=True, exist_ok=True)
     # O servidor (IP) de cada site, para o limite por servidor (veja cliente_http)
