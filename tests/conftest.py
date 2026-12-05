@@ -25,9 +25,13 @@ def bloquear_rede(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def configuracoes_isoladas(tmp_path_factory, monkeypatch):
-    """As configurações da pessoa ficam numa pasta temporária; sem `SAPYL_PASTA`."""
+    """As configurações da pessoa ficam numa pasta temporária; sem `SAPYL_PASTA`.
+
+    Sem `SAPYL_SEM_AVISO` também, para o ambiente de quem desenvolve não mudar os testes.
+    """
     monkeypatch.setenv('SAPYL_CONFIG', str(tmp_path_factory.mktemp('config_sapyl')))
     monkeypatch.delenv('SAPYL_PASTA', raising=False)
+    monkeypatch.delenv('SAPYL_SEM_AVISO', raising=False)
 
 
 @pytest.fixture(autouse=True)

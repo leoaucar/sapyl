@@ -36,7 +36,7 @@ Rules for every task (same as earlier specs):
 
 ## Phase B: New-version notice
 
-- [ ] **T04 Module `versao_nova` and settings helpers** (FR-9 to FR-13, NFR-1 to NFR-6; plan §6)
+- [x] **T04 Module `versao_nova` and settings helpers** (FR-9 to FR-13, NFR-1 to NFR-6; plan §6)
   - `sapyl/versao_nova.py`; `pasta.ler_configuracoes`/`gravar_configuracao`
     (used by `salvar_preferencia`); layer in `test_camadas.py`;
     `conftest.py` removes `SAPYL_SEM_AVISO`.

@@ -12,7 +12,7 @@ CAMADAS = [
     {'casas', 'palavras', 'links'},
     {'busca', 'materias', 'autoria'},
     {'tabela', 'downloads'},
-    {'projeto', 'execucao', 'pasta'},
+    {'projeto', 'execucao', 'pasta', 'versao_nova'},
     {'interface'},
 ]
 EXCECOES: set[tuple[str, str]] = set()

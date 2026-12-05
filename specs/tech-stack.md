@@ -39,7 +39,8 @@ ones below (checked by `tests/test_camadas.py`):
 5. `tabela` (final table, extra columns, `Relevante`), `downloads`
 6. `projeto` (paths of `<nome>_proj/`, `dados_internos/`), `execucao`
    (`por_casa`: worker pool, Ctrl+C, progress line), `pasta` (work folder,
-   user settings, opening files)
+   user settings, opening files), `versao_nova` (new-version notice: PyPI
+   check at most once a day, in the background)
 7. `interface/` (`perguntas`: menus and numbered prompts; `entrada`: project choosers;
    `principal`: menu, flows, `executar()`)
 

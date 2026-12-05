@@ -105,7 +105,7 @@ command, check pytest's own exit code.
   layer or the ones below. Bottom to top:
   `registro/colunas/padroes` → `cliente_http/estado/dados/excel` →
   `casas/palavras/links` → `busca/materias/autoria` → `tabela/downloads` →
-  `projeto/execucao/pasta` → `interface`.
+  `projeto/execucao/pasta/versao_nova` → `interface`.
 - **All network traffic** goes through `sapyl.cliente_http.ClienteSAPL`
   (`tests/test_sem_requests_direto.py`). It enforces the per-site limit, the
   per-server ceiling, `Retry-After` and retries.
