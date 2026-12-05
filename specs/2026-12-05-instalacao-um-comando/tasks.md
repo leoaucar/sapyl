@@ -59,7 +59,7 @@ Rules for every task (same as earlier specs):
 - [x] **T07 TestPyPI rehearsal** (spec §9; validation P1–P5) — needs the
   maintainer's pending publisher on TestPyPI, the `testpypi` environment
   and their go-ahead to run the workflow.
-- [ ] **T08 Validation, CHANGELOG and version 0.6.0** ([validation.md](validation.md); release process step 1)
+- [x] **T08 Validation, CHANGELOG and version 0.6.0** ([validation.md](validation.md); release process step 1)
   - Results in `validation.md`; `CHANGELOG.md` `[0.6.0]`; `__version__`
     `0.6.0`; README/site checked. Merge, tag, Release and PyPI upload only
     with the maintainer's go-ahead; the after-release checks (R1–R4) are

@@ -9,6 +9,42 @@ isso fica escrito aqui. O processo está em
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-05
+
+Instalar com um comando só
+([spec](https://github.com/leoaucar/sapyl/blob/main/specs/2026-12-05-instalacao-um-comando/spec.md)).
+
+### Novidades
+- O SAPyL está no **PyPI** (<https://pypi.org/project/sapyl/>). Instalar
+  agora são dois comandos, sem instalar o Python nem o git e sem ambiente
+  para ativar: primeiro o **uv** (Windows, no PowerShell:
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`;
+  macOS e Linux, no Terminal: `curl -LsSf https://astral.sh/uv/install.sh | sh`),
+  depois, com o terminal fechado e aberto de novo,
+  `uv tool install --python 3.12 sapyl`. O `sapyl` passa a funcionar em
+  qualquer terminal.
+- Atualizar é um comando: `uv tool upgrade sapyl`. Desinstalar:
+  `uv tool uninstall sapyl` (a pasta de trabalho fica).
+- **Aviso de versão nova**: quando sai uma versão, o menu mostra uma linha
+  embaixo da pasta de trabalho, com o comando para atualizar. O programa
+  consulta o PyPI no máximo uma vez por dia, em segundo plano, sem enviar
+  nada sobre você ou os seus projetos; sem internet, não aparece nada.
+  Para desligar: **Ajuda** → **Desligar o aviso de versão nova**, ou a
+  variável de ambiente `SAPYL_SEM_AVISO=1`.
+
+### Mudanças
+- README e página do projeto ensinam a instalação pelo uv. A instalação
+  pelo código (git e ambiente virtual) continua, na seção "Instalar pelo
+  código (para quem desenvolve)" do README.
+- A Ajuda tem um parágrafo "Atualizar o SAPyL".
+
+### Para quem já usa
+- Quem instalou pelo código pode continuar como antes (`git pull` e
+  `pip install .`, com o ambiente ativado), ou passar para o uv: instale o
+  uv e o SAPyL como acima e não ative mais o ambiente antigo. O `sapyl` novo
+  usa a mesma pasta de trabalho, com os mesmos projetos; a pasta do código
+  pode ficar ou ser apagada.
+
 ## [0.5.0] - 2026-12-05
 
 Pasta de trabalho, planilha do Excel e pasta do projeto mais limpa

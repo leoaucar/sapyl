@@ -6,6 +6,7 @@ import logging
 
 import pytest
 
+from sapyl import __version__
 from sapyl.cliente_http import ClienteSAPL
 from sapyl.estado import Estado
 from sapyl.interface import principal as programa
@@ -206,9 +207,11 @@ def test_boas_vindas_e_resumo_com_o_nome_sapyl(projeto_tmp, cliente, sessao, sap
     with caplog.at_level(logging.INFO, logger='sapyl'):
         assert programa.main(roteiro(*NOVO), cliente, projeto_tmp) == 0
     saida = capsys.readouterr().out
-    assert saida.startswith('SAPyL: Raspador do Sistema de Apoio Legislativo (versão 0.5.0)')
+    assert saida.startswith(
+        f'SAPyL: Raspador do Sistema de Apoio Legislativo (versão {__version__})'
+    )
     resumo = [r.getMessage() for r in caplog.records if 'Resumo' in r.getMessage()][-1]
-    assert '===== Resumo (SAPyL 0.5.0) =====' in resumo
+    assert f'===== Resumo (SAPyL {__version__}) =====' in resumo
 
 
 # --- Palavras mudadas na retomada (FR-23) -----------------------------------

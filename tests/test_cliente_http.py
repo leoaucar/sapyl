@@ -6,6 +6,7 @@ import re
 import pytest
 import requests
 
+from sapyl import __version__
 from sapyl import cliente_http as http_sapl
 from sapyl.cliente_http import ClienteSAPL, ler_retry_after
 
@@ -237,7 +238,7 @@ def test_resposta_json_e_texto(cliente, sessao):
 
 def test_sessao_padrao_tem_user_agent():
     agente = http_sapl.criar_sessao().headers['User-Agent']
-    assert agente.startswith('SAPyL/0.5.0 ') and 'github.com/leoaucar/sapyl' in agente
+    assert agente.startswith(f'SAPyL/{__version__} ') and 'github.com/leoaucar/sapyl' in agente
 
 
 # --- Limite entre execuções (achado V2 da validação) ------------------------

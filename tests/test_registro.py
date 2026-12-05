@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from sapyl import registro
+from sapyl import __version__, registro
 
 
 def _handlers():
@@ -97,7 +97,7 @@ def test_resumo_depois_de_retomada_conta_o_projeto_inteiro(tmp_path):
 def test_log_comeca_com_nome_e_versao(tmp_path):
     caminho = registro.configurar(tmp_path, 'p')
     primeira = open(caminho, encoding='utf-8').readline()
-    assert 'DEBUG sapyl SAPyL: Raspador do Sistema de Apoio Legislativo 0.5.0' in primeira
+    assert f'DEBUG sapyl SAPyL: Raspador do Sistema de Apoio Legislativo {__version__}' in primeira
 
 
 # --- Um log por execução (FR-26) --------------------------------------------
