@@ -15,5 +15,5 @@
 - [x] **T04 AGENTS.md and drift** (FR-10, FR-12): tracks, releases,
       amendments, sync rule; `tech-stack.md` planned table; ROADMAP items
       ticked; private `CLAUDE.md` updated (not committed).
-- [ ] **T05 Validation** ([validation.md](validation.md)); after the merge,
+- [x] **T05 Validation** ([validation.md](validation.md)); after the merge,
       the GitHub Releases for `v0.4.0` and `v0.5.0` (FR-8).

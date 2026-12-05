@@ -1,7 +1,7 @@
 # Validation: Governance review
 
 - **Spec:** [spec.md](spec.md) · **Plan:** [plan.md](plan.md) · **Tasks:** [tasks.md](tasks.md)
-- **Status:** Passed before the merge (2026-12-05); R1 after the merge
+- **Status:** Passed (2026-12-05)
 
 ## 1. Automated
 
@@ -46,4 +46,4 @@
 
 ### After the merge
 
-R1 pending the maintainer's go-ahead.
+R1 OK (2026-12-05, with the maintainer's go-ahead): merged as the release process says; `gh release create` for `v0.4.0` (not latest) and `v0.5.0` (latest) with the notes cut from `CHANGELOG.md` by the `awk` command of the process; the published bodies equal the changelog sections.
