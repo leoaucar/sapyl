@@ -326,19 +326,26 @@ programa não depender de rodar dentro da pasta do código.
 > [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Fase 2d: Instalar com um comando só
-- [ ] Publicar o pacote no **PyPI** (conferir se o nome `sapyl` está livre)
-- [ ] Instruções com o **`uv`**: instalar o `uv` (um comando por sistema) e
-      depois `uv tool install sapyl`; o `uv` baixa o Python sozinho, sem git,
-      sem ambiente virtual para ativar; `sapyl` passa a funcionar em
-      qualquer terminal
-- [ ] Atualizar com `uv tool upgrade sapyl`; aviso no programa quando há
-      versão nova (avaliar)
-- [ ] README e página com essa instalação como a principal, mantendo a
+Spec [`specs/2026-12-05-instalacao-um-comando/`](specs/2026-12-05-instalacao-um-comando/).
+
+- [ ] Publicar o pacote no **PyPI** como `sapyl`, pelo GitHub Actions com
+      *Trusted Publishing* (sem senha guardada), ensaiado antes no TestPyPI
+      (o workflow `publicar.yml` está pronto; a primeira publicação é a
+      versão 0.6.0)
+- [x] Instruções com o **`uv`**: instalar o `uv` (um comando por sistema) e
+      depois `uv tool install --python 3.12 sapyl`; o `uv` baixa o Python
+      sozinho, sem git, sem ambiente virtual para ativar; `sapyl` passa a
+      funcionar em qualquer terminal. O CI roda esses comandos no Windows,
+      no macOS e no Linux
+- [x] Atualizar com `uv tool upgrade sapyl`; aviso no programa quando há
+      versão nova (no máximo uma consulta por dia ao PyPI, em segundo plano;
+      desliga na Ajuda ou com `SAPYL_SEM_AVISO=1`)
+- [x] README e página com essa instalação como a principal, mantendo a
       instalação pelo código para quem quiser
 
 ### Fase 2e: Executáveis para baixar
-Hoje é preciso instalar o Python, usar o terminal e ativar um ambiente
-virtual a cada uso, o que afasta quem nunca programou. O objetivo é baixar um
+Desde a Fase 2d, instalar são dois comandos no terminal e usar é digitar
+`sapyl`; mesmo assim, o terminal afasta quem nunca programou. O objetivo é baixar um
 arquivo, abrir com dois cliques e chegar direto ao menu.
 
 - [ ] **Executáveis prontos** para Windows, Linux e macOS, com o Python e as

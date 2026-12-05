@@ -8,7 +8,9 @@ Current stack, and what is planned for later specs. Changing anything in
 | Area            | Choice                                   | Notes                                      |
 |-----------------|------------------------------------------|--------------------------------------------|
 | Language        | Python ≥ 3.10                            | CI on 3.10 (pandas 2) and 3.12 (pandas 3)  |
-| Packaging       | `pyproject.toml` (setuptools ≥ 77)       | Package `sapyl`, command `sapyl`, `python -m sapyl`; version in `sapyl/__init__.py` |
+| Packaging       | `pyproject.toml` (setuptools ≥ 77), `MANIFEST.in` | Package `sapyl`, command `sapyl`, `python -m sapyl`; version in `sapyl/__init__.py`; published on PyPI by `publicar.yml` with Trusted Publishing (OIDC, no token), rehearsed on TestPyPI with `X.Y.Z.devN`; the README is the PyPI page (absolute links) |
+| Install (users) | `uv` (official install scripts)          | `uv tool install --python 3.12 sapyl`, `uv tool upgrade sapyl`; uv fetches Python; the git/venv install stays for developers |
+| New-version notice | `sapyl/versao_nova.py`, standard library + `ClienteSAPL` | PyPI JSON API at most once a day (`versao.json` in the user settings folder), background thread, ≤ 2 s wait, silent on failure; off with `avisar_versao_nova: false` or `SAPYL_SEM_AVISO=1` |
 | HTTP            | `requests` (+ `urllib3`, bundled)        | One client per run, in `sapyl/cliente_http.py` only; one `Session` per thread |
 | Concurrency     | Threads: `concurrent.futures.ThreadPoolExecutor`, `threading` | One house per worker (`sapyl/execucao.py`); limits shared in the client under one lock |
 | HTML parsing    | `beautifulsoup4` with `html.parser`      | Explicit parser, no extra dependency       |
@@ -21,7 +23,7 @@ Current stack, and what is planned for later specs. Changing anything in
 | Tests           | `pytest` (dev extra)                     | Offline; fixtures under `tests/fixtures/`; AST checks for layers, column lists and type hints |
 | Coverage        | `pytest-cov` (dev extra)                 | Report only, no threshold (≥ 95 % expected) |
 | Lint / format   | `ruff` (dev extra)                       | `line-length = 100`, single quotes; enforced in CI |
-| CI              | GitHub Actions                           | `testes` (ruff + pytest, 3.10/3.12), `instalacao` (clean install), `pagina` (Pages deploy from `docs/`) |
+| CI              | GitHub Actions                           | `testes` (ruff + pytest, 3.10/3.12), `instalacao` (clean pip install), `instalacao-uv` (the README uv install on Windows, macOS, Linux), `pagina` (Pages deploy from `docs/`), `publicar` (build, `twine check`, upload to PyPI on a Release / TestPyPI by hand) |
 | Project site    | `docs/`: plain HTML + CSS + JavaScript   | No libraries, no external files; JS only adds extras |
 | Dependencies    | `pyproject.toml` (`dev` extra)           | `requirements*.txt` are thin wrappers      |
 
@@ -75,7 +77,6 @@ Order as in the ROADMAP.
 
 | Spec                         | Additions                                              |
 |------------------------------|--------------------------------------------------------|
-| One-command install (Phase 2d) | Package on PyPI; install and update with `uv tool install` / `uv tool upgrade` (`uv` fetches Python) |
 | Executables (Phase 2e)       | PyInstaller (or similar) for Windows, Linux, macOS, built by CI and attached to the GitHub Release ([release process](release-process.md)) |
 | SQL output and documents     | SQLite by default, PostgreSQL optional, via SQLAlchemy; documents in the project folder by hash, or MongoDB (GridFS) / S3-compatible storage (MinIO, S3) |
 | Keyword suggestions          | NLTK RSLP stemmer, scikit-learn (TF-IDF); optional embeddings or an LLM API |

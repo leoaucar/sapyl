@@ -51,8 +51,26 @@ are outward-facing: each needs the maintainer's go-ahead.
    gh release create "v$V" --title "SAPyL $V" --notes-file /tmp/notas.md --verify-tag
    ```
 
-6. **Later phases add steps here:** publish to PyPI (Phase 2d); build the
-   executables in CI and attach them to the Release (Phase 2e).
+6. **PyPI:** publishing the GitHub Release starts the workflow `publicar`
+   (`.github/workflows/publicar.yml`). It checks that the tag is
+   `v` + `__version__`, builds, runs `twine check --strict`, installs the
+   wheel with uv, and uploads to PyPI with Trusted Publishing in the
+   GitHub environment `pypi`. Approve the environment when GitHub asks
+   (the maintainer is its required reviewer). Then check
+   `https://pypi.org/project/sapyl/X.Y.Z/` and, in a clean environment,
+   `uv tool install --python 3.12 sapyl==X.Y.Z` and `sapyl --version`.
+   - If the workflow failed **before** PyPI accepted the files, fix the
+     cause (fix track) and re-run the workflow for the same Release.
+   - A version already on PyPI can never be uploaded again, even after
+     deleting it there: a broken release is fixed by a new PATCH version.
+   - Rehearsal: run `publicar` by hand (`destino: testpypi`) on the branch
+     before the merge; it uploads `X.Y.Z.dev<run number>` to TestPyPI and
+     never to PyPI.
+   - Accounts (once): a *trusted publisher* for `publicar.yml` on pypi.org
+     (environment `pypi`) and test.pypi.org (environment `testpypi`), and
+     the two environments in the GitHub repository settings.
+7. **Later phases add steps here:** build the executables in CI and attach
+   them to the Release (Phase 2e).
 
 ## After a release
 

@@ -49,7 +49,7 @@ Rules for every task (same as earlier specs):
 
 ## Phase C: Docs, rehearsal and validation
 
-- [ ] **T06 Documentation** (FR-15 to FR-17; plan §7)
+- [x] **T06 Documentation** (FR-15 to FR-17; plan §7)
   - README "Instalação" (uv first, developer section, switching,
     uninstall), "Como usar"; `docs/index.html` "Instalar";
     `release-process.md` step 6; `tech-stack.md`; `AGENTS.md`; ROADMAP;

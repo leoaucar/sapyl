@@ -86,6 +86,10 @@ changelog section as notes.
 
 ## Setup and commands
 
+Researchers install the published package with uv (README "Instalação"):
+`uv tool install --python 3.12 sapyl`, updated with `uv tool upgrade sapyl`.
+To work on the code:
+
 ```bash
 python -m venv .venv            # or: uv venv .venv --python 3.12
 .venv/bin/pip install -e ".[dev]"
@@ -96,7 +100,11 @@ python -m venv .venv            # or: uv venv .venv --python 3.12
 ```
 
 CI (`.github/workflows/tests.yml`) runs Python 3.10 with pandas 2 and 3.12
-with pandas 3, plus a clean-install job. When piping `pytest` into another
+with pandas 3, a clean pip install job and `instalacao-uv`, which runs the
+README's uv install commands on Windows, macOS and Linux (the commands live
+once in `tests/test_documentacao_instalacao.py`). `publicar.yml` publishes a
+GitHub Release to PyPI (Trusted Publishing) and, run by hand, a `.devN`
+rehearsal to TestPyPI. When piping `pytest` into another
 command, check pytest's own exit code.
 
 ## Code rules enforced by tests
@@ -132,6 +140,8 @@ command, check pytest's own exit code.
 - `sapyl/interface/`: menus, flows, live progress (`questionary` + `rich`).
 - `sapyl/pasta.py`: the work folder (where inputs, projects and internal
   files live) and the user settings file.
+- `sapyl/versao_nova.py`: the new-version notice (PyPI at most once a day,
+  in the background; never contacted in numbered mode or in tests).
 - `sapyl/projeto.py`: every path of a project folder (`<nome>_proj/`).
 - `sapyl/estado.py`: append-only state file that makes runs resumable.
 - `sapyl/colunas.py`: single source of truth for output columns.
@@ -144,5 +154,5 @@ command, check pytest's own exit code.
   tool-specific agent files (`CLAUDE.md`, `.claude/`).
 - Put partner logos (`Visual_Identity/parceiros/`) on the site before each
   organisation approves.
-- Push, merge, tag or run against real SAPL sites without the maintainer's
-  go-ahead.
+- Push, merge, tag, upload to TestPyPI/PyPI or run against real SAPL sites
+  without the maintainer's go-ahead.

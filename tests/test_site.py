@@ -23,8 +23,6 @@ SITES_DOS_CREDITOS = (
     'https://profscontraoesp.org/',
     'https://www12.senado.leg.br/interlegis',
 )
-# Onde baixar o Python e o git (instalação)
-SITES_DA_INSTALACAO = ('https://www.python.org/downloads/', 'https://git-scm.com/downloads')
 # Nomes que saíram nesta versão e não podem voltar na página
 REMOVIDOS = ['autoria_e_tramit.py', 'palavras_chave_res.csv', 'sapl_scrap', 'requirements.txt']
 
@@ -73,10 +71,12 @@ def test_titulo_e_secoes(pagina):
 
 def test_instalacao_e_uso(pagina):
     texto, _ = pagina
-    assert 'pip install .' in texto
+    # os comandos do uv são conferidos em test_documentacao_instalacao.py
     assert 'Documentos/SAPyL' in texto and '_resultado_final.xlsx' in texto
     assert 'arquivos_csv' not in texto
-    assert f'git clone {REPOSITORIO}.git' in texto
+    # o caminho pelo código fica no README, com um link a partir da página
+    assert f'{REPOSITORIO}#instalar-pelo-código-para-quem-desenvolve' in texto
+    assert 'Activate.ps1' not in texto and 'Set-ExecutionPolicy' not in texto
 
 
 def test_so_carrega_arquivos_da_propria_pasta(pagina):
@@ -93,7 +93,7 @@ def test_links_para_o_repositorio_e_ancoras_validas(pagina):
     assert REPOSITORIO in leitor.links
     externos = [h for h in leitor.links if h.startswith('http')]
     # Fora o repositório, só os sites das organizações dos créditos e o Interlegis
-    permitidos = (REPOSITORIO, *SITES_DOS_CREDITOS, *SITES_DA_INSTALACAO)
+    permitidos = (REPOSITORIO, *SITES_DOS_CREDITOS)
     assert all(h.startswith(permitidos) for h in externos), externos
     assert set(SITES_DOS_CREDITOS) <= set(externos)
     ancoras = [h[1:] for h in leitor.links if h.startswith('#')]
